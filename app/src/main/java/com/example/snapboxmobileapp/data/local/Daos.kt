@@ -95,3 +95,50 @@ interface HolderDao {
 interface CategoryDao {
     @Upsert suspend fun upsert(category: CategoryEntity): Long
 }
+
+data class ActivityListItem(
+    val id: Long,
+    val type: ActivityType,
+    val title: String,
+    val occurredAt: Long,
+    val note: String?,
+    val assetId: Long?,
+    val assetName: String?,
+    val assetLabelCode: String?,
+    val assetStatus: AssetStatus?,
+    val assetCondition: AssetCondition?,
+    val assetLocation: String?,
+    val assetCategoryName: String?,
+    val holderId: Long?,
+    val holderFirstName: String?,
+    val holderLastName: String?,
+    val holderEmail: String?,
+    val holderMinistry: String?,
+    val holderContactNumber: String?,
+    val holderAssetCount: Int?
+)
+
+@Dao
+interface ActivityDao {
+    @Query("""
+        SELECT act.id, act.type, act.title, act.occurredAt, act.note,
+               a.id AS assetId, a.name AS assetName, a.labelCode AS assetLabelCode,
+               a.status AS assetStatus, a.condition AS assetCondition, a.location AS assetLocation,
+               c.name AS assetCategoryName,
+               h.id AS holderId, h.firstName AS holderFirstName, h.lastName AS holderLastName,
+               h.email AS holderEmail, h.ministry AS holderMinistry, h.contactNumber AS holderContactNumber,
+               (SELECT COUNT(*) FROM assignments s WHERE s.holderId = h.id AND s.returnedAt IS NULL) AS holderAssetCount
+        FROM activities act
+        LEFT JOIN assets a ON a.id = act.assetId
+        LEFT JOIN categories c ON c.id = a.categoryId
+        LEFT JOIN holders h ON h.id = act.holderId
+        ORDER BY act.occurredAt DESC, act.id DESC
+    """)
+    fun observeActivities(): Flow<List<ActivityListItem>>
+
+    @Insert
+    suspend fun insert(activity: ActivityEntity): Long
+
+    @Query("SELECT COUNT(*) FROM activities")
+    suspend fun getCount(): Int
+}

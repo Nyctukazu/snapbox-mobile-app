@@ -9,9 +9,10 @@ import androidx.room.RoomDatabase
         AssetEntity::class,
         HolderEntity::class,
         AssignmentEntity::class,
-        RepairLogEntity::class
+        RepairLogEntity::class,
+        ActivityEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -19,4 +20,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun assignmentDao(): AssignmentDao
     abstract fun holderDao(): HolderDao
     abstract fun categoryDao(): CategoryDao
+    abstract fun activityDao(): ActivityDao
 }

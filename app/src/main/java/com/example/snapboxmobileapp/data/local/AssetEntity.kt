@@ -82,3 +82,31 @@ data class RepairLogEntity(
     val reportedAt: Long = System.currentTimeMillis(),
     val repairedAt: Long? = null
 )
+
+enum class ActivityType {
+    LOG_IN,
+    ENCODED_ASSET,
+    ADDED_CUSTODIAN,
+    CHECKED_OUT,
+    CHECKED_IN,
+    VERIFIED_ASSET,
+    REPAIRED_ASSET
+}
+
+@Entity(
+    tableName = "activities",
+    foreignKeys = [
+        ForeignKey(AssetEntity::class, ["id"], ["assetId"], onDelete = ForeignKey.SET_NULL),
+        ForeignKey(HolderEntity::class, ["id"], ["holderId"], onDelete = ForeignKey.SET_NULL)
+    ],
+    indices = [Index("assetId"), Index("holderId"), Index("occurredAt")]
+)
+data class ActivityEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val type: ActivityType,
+    val title: String,
+    val assetId: Long? = null,
+    val holderId: Long? = null,
+    val occurredAt: Long = System.currentTimeMillis(),
+    val note: String? = null
+)
