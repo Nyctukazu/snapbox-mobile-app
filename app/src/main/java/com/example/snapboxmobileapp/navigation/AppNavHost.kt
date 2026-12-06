@@ -9,17 +9,25 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import com.example.snapboxmobileapp.data.local.AppDatabase
+import com.example.snapboxmobileapp.screens.AssetDetailScreen
+import com.example.snapboxmobileapp.screens.AssetDetailViewModel
 import com.example.snapboxmobileapp.screens.ActivitiesScreen
 import com.example.snapboxmobileapp.screens.ActivitiesViewModel
 import com.example.snapboxmobileapp.screens.CustodianScreen
 import com.example.snapboxmobileapp.screens.CustodianViewModel
+import com.example.snapboxmobileapp.screens.CustodianDetailScreen
+import com.example.snapboxmobileapp.screens.CustodianDetailViewModel
 import com.example.snapboxmobileapp.screens.HomeScreen
 import com.example.snapboxmobileapp.screens.InventoryScreen
 import com.example.snapboxmobileapp.screens.InventoryViewModel
 import com.example.snapboxmobileapp.screens.MenuScreen
 
 private const val CUSTODIAN_ROUTE = "custodian"
+private const val CUSTODIAN_DETAIL_ROUTE = "custodian_detail/{holderId}"
+private const val ASSET_DETAIL_ROUTE = "asset_detail/{assetId}"
 
 @Composable
 fun AppNavHost(
@@ -42,7 +50,7 @@ fun AppNavHost(
             InventoryScreen(
                 viewModel = vm,
                 onOpenCustodians = { navController.navigate(CUSTODIAN_ROUTE) },
-                onAssetClick = { /* asset detail screen later */ },
+                onAssetClick = { id -> navController.navigate("asset_detail/$id") },
                 contentPadding = contentPadding
             )
         }
@@ -66,7 +74,40 @@ fun AppNavHost(
             CustodianScreen(
                 viewModel = vm,
                 onOpenInventory = { navController.popBackStack() },
-                onCustodianClick = { /* custodian detail later */ },
+                onCustodianClick = { id -> navController.navigate("custodian_detail/$id") },
+                contentPadding = contentPadding
+            )
+        }
+        composable(
+            route = ASSET_DETAIL_ROUTE,
+            arguments = listOf(navArgument("assetId") { type = NavType.LongType })
+        ) { entry ->
+            val assetId = entry.arguments?.getLong("assetId") ?: return@composable
+            val assetVm: AssetDetailViewModel = viewModel(
+                key = "asset-detail-$assetId",
+                factory = viewModelFactory { initializer { AssetDetailViewModel(assetId, db) } }
+            )
+            AssetDetailScreen(
+                viewModel = assetVm,
+                onBack = { navController.popBackStack() },
+                contentPadding = contentPadding
+            )
+        }
+        composable(
+            route = CUSTODIAN_DETAIL_ROUTE,
+            arguments = listOf(navArgument("holderId") { type = NavType.LongType })
+        ) { entry ->
+            val holderId = entry.arguments?.getLong("holderId") ?: return@composable
+            val detailVm: CustodianDetailViewModel = viewModel(
+                key = "custodian-detail-$holderId",
+                factory = viewModelFactory { initializer { CustodianDetailViewModel(holderId, db.holderDao()) } }
+            )
+            CustodianDetailScreen(
+                viewModel = detailVm,
+                onBack = { navController.popBackStack() },
+                onAssetClick = { assetId ->
+                    navController.navigate("asset_detail/$assetId")
+                },
                 contentPadding = contentPadding
             )
         }

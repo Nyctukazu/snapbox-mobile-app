@@ -38,7 +38,8 @@ data class AssetEntity(
     val isArchived: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
     val lastVerifiedAt: Long? = null,       // set by Verify mode
-    val warrantyExpiry: Long? = null
+    val warrantyExpiry: Long? = null,
+    val photoUri: String? = null
 )
 
 @Entity(tableName = "holders")
@@ -48,7 +49,8 @@ data class HolderEntity(
     val lastName: String,
     val ministry: String? = null,
     val contactNumber: String? = null,
-    val email: String? = null
+    val email: String? = null,
+    val photoUri: String? = null
 )
 
 @Entity(
@@ -90,7 +92,8 @@ enum class ActivityType {
     CHECKED_OUT,
     CHECKED_IN,
     VERIFIED_ASSET,
-    REPAIRED_ASSET
+    REPAIRED_ASSET,
+    REPORTED_PROBLEM
 }
 
 @Entity(
