@@ -1,6 +1,17 @@
 package com.example.snapboxmobileapp.data
 
 import com.example.snapboxmobileapp.data.local.*
+import java.util.Calendar
+
+private fun dayAtTime(daysOffset: Int, hour: Int, minute: Int): Long {
+    return Calendar.getInstance().apply {
+        add(Calendar.DAY_OF_YEAR, daysOffset)
+        set(Calendar.HOUR_OF_DAY, hour)
+        set(Calendar.MINUTE, minute)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+}
 
 suspend fun populateSampleDataIfNeeded(db: AppDatabase) {
     val holderDao = db.holderDao()
@@ -9,6 +20,7 @@ suspend fun populateSampleDataIfNeeded(db: AppDatabase) {
     val categoryDao = db.categoryDao()
     val assetDao = db.assetDao()
     val assignmentDao = db.assignmentDao()
+    val activityDao = db.activityDao()
 
     val now = System.currentTimeMillis()
     val dayMs = 86_400_000L
@@ -51,4 +63,32 @@ suspend fun populateSampleDataIfNeeded(db: AppDatabase) {
     // Other assignments
     assignmentDao.insert(AssignmentEntity(assetId = a3, holderId = h2, assignedAt = now - 2 * dayMs))
     assignmentDao.insert(AssignmentEntity(assetId = a4, holderId = h3, assignedAt = now - 10 * dayMs))
+    // 4. Assignments for active checked-out assets
+    assignmentDao.insert(AssignmentEntity(assetId = a1, holderId = h1))
+    assignmentDao.insert(AssignmentEntity(assetId = a2, holderId = h1))
+    assignmentDao.insert(AssignmentEntity(assetId = a3, holderId = h2))
+    assignmentDao.insert(AssignmentEntity(assetId = a4, holderId = h3))
+    assignmentDao.insert(AssignmentEntity(assetId = a5, holderId = h3))
+    assignmentDao.insert(AssignmentEntity(assetId = a6, holderId = h3))
+
+    // 5. Correlated Activity Logs (Today + recent days)
+    // Today
+    activityDao.insert(ActivityEntity(type = ActivityType.LOG_IN, title = "LOG IN", occurredAt = dayAtTime(0, 5, 31)))
+    activityDao.insert(ActivityEntity(type = ActivityType.ENCODED_ASSET, title = "ENCODED A NEW ASSET", assetId = a7, occurredAt = dayAtTime(0, 6, 31)))
+    activityDao.insert(ActivityEntity(type = ActivityType.ADDED_CUSTODIAN, title = "ADDED A NEW CUSTODIAN", holderId = h1, occurredAt = dayAtTime(0, 6, 32)))
+    activityDao.insert(ActivityEntity(type = ActivityType.CHECKED_OUT, title = "CHECKED OUT AN ASSET", assetId = a1, holderId = h1, occurredAt = dayAtTime(0, 6, 35)))
+    activityDao.insert(ActivityEntity(type = ActivityType.CHECKED_OUT, title = "CHECKED OUT AN ASSET", assetId = a2, holderId = h1, occurredAt = dayAtTime(0, 8, 10)))
+    activityDao.insert(ActivityEntity(type = ActivityType.CHECKED_OUT, title = "CHECKED OUT AN ASSET", assetId = a3, holderId = h2, occurredAt = dayAtTime(0, 9, 20)))
+
+    // Yesterday
+    activityDao.insert(ActivityEntity(type = ActivityType.ADDED_CUSTODIAN, title = "ADDED A NEW CUSTODIAN", holderId = h3, occurredAt = dayAtTime(-1, 9, 15)))
+    activityDao.insert(ActivityEntity(type = ActivityType.ENCODED_ASSET, title = "ENCODED A NEW ASSET", assetId = a8, occurredAt = dayAtTime(-1, 10, 0)))
+    activityDao.insert(ActivityEntity(type = ActivityType.CHECKED_OUT, title = "CHECKED OUT AN ASSET", assetId = a4, holderId = h3, occurredAt = dayAtTime(-1, 14, 20)))
+    activityDao.insert(ActivityEntity(type = ActivityType.CHECKED_OUT, title = "CHECKED OUT AN ASSET", assetId = a5, holderId = h3, occurredAt = dayAtTime(-1, 14, 25)))
+    activityDao.insert(ActivityEntity(type = ActivityType.CHECKED_OUT, title = "CHECKED OUT AN ASSET", assetId = a6, holderId = h3, occurredAt = dayAtTime(-1, 14, 30)))
+
+    // 2 days ago
+    activityDao.insert(ActivityEntity(type = ActivityType.ADDED_CUSTODIAN, title = "ADDED A NEW CUSTODIAN", holderId = h2, occurredAt = dayAtTime(-2, 8, 45)))
+    activityDao.insert(ActivityEntity(type = ActivityType.ADDED_CUSTODIAN, title = "ADDED A NEW CUSTODIAN", holderId = h4, occurredAt = dayAtTime(-2, 11, 5)))
+    activityDao.insert(ActivityEntity(type = ActivityType.ADDED_CUSTODIAN, title = "ADDED A NEW CUSTODIAN", holderId = h5, occurredAt = dayAtTime(-2, 15, 40)))
 }

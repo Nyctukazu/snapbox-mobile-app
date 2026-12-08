@@ -27,7 +27,7 @@ class MainActivity : ComponentActivity() {
     // Built once, the first time it's used
     private val db by lazy {
         Room.databaseBuilder(applicationContext, AppDatabase::class.java, "snapbox.db")
-            .fallbackToDestructiveMigration(true)
+            .addMigrations(AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4)
             .build()
     }
 

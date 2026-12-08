@@ -14,7 +14,8 @@ data class AssetListItem(
     val condition: AssetCondition,
     val location: String?,
     val categoryName: String?,
-    val holderName: String?
+    val holderName: String?,
+    val photoUri: String?
 )
 @Dao
 interface AssetDao {
@@ -24,6 +25,9 @@ interface AssetDao {
 
     @Query("SELECT * FROM assets WHERE isArchived = 0 ORDER BY unitNumber")
     fun observeAll(): Flow<List<AssetEntity>>
+
+    @Query("SELECT * FROM assets WHERE id = :assetId LIMIT 1")
+    fun observeAsset(assetId: Long): Flow<AssetEntity?>
 
     @Query("SELECT * FROM assets WHERE id = :id")
     suspend fun getById(id: Long): AssetEntity?
@@ -45,7 +49,7 @@ interface AssetDao {
     suspend fun setStatus(assetId: Long, status: AssetStatus)
 
     @Query("""
-    SELECT a.id, a.name, a.labelCode, a.status, a.condition, a.location,
+    SELECT a.id, a.name, a.labelCode, a.status, a.condition, a.location, a.photoUri,
            c.name AS categoryName,
            (h.firstName || ' ' || h.lastName) AS holderName
     FROM assets a
@@ -58,6 +62,17 @@ interface AssetDao {
     fun observeListItems(): Flow<List<AssetListItem>>
 }
 
+
+data class AssetAssignmentDetail(
+    val id: Long,
+    val holderId: Long,
+    val holderFirstName: String,
+    val holderLastName: String,
+    val assignedAt: Long,
+    val dueDate: Long?,
+    val returnedAt: Long?,
+    val returnCondition: AssetCondition?
+)
 
 data class ActiveAssignmentDetails(
     val id: Long,
@@ -84,6 +99,12 @@ data class PastAssignmentItem(
 @Dao
 interface AssignmentDao {
     @Insert suspend fun insert(a: AssignmentEntity): Long
+
+    @Query("""SELECT s.id, h.id AS holderId, h.firstName AS holderFirstName,
+        h.lastName AS holderLastName, s.assignedAt, s.dueDate, s.returnedAt, s.returnCondition
+        FROM assignments s JOIN holders h ON h.id = s.holderId
+        WHERE s.assetId = :assetId ORDER BY s.assignedAt DESC""")
+    fun observeAssetAssignments(assetId: Long): Flow<List<AssetAssignmentDetail>>
 
     @Query("SELECT * FROM assignments WHERE assetId = :assetId AND returnedAt IS NULL LIMIT 1")
     suspend fun openAssignmentFor(assetId: Long): AssignmentEntity?
@@ -166,6 +187,16 @@ interface RepairLogDao {
     @Upsert suspend fun upsert(log: RepairLogEntity): Long
 }
 
+data class HolderAssetItem(
+    val assetId: Long,
+    val name: String,
+    val labelCode: String?,
+    val assignedAt: Long,
+    val dueDate: Long?,
+    val returnedAt: Long?,
+    val condition: AssetCondition
+)
+
 data class HolderListItem(
     val id: Long,
     val firstName: String,
@@ -194,6 +225,19 @@ interface HolderDao {
 
     @Upsert suspend fun upsert(holder: HolderEntity): Long
 
+    @Query("SELECT * FROM holders WHERE id = :holderId LIMIT 1")
+    fun observeHolder(holderId: Long): Flow<HolderEntity?>
+
+    @Query("""
+        SELECT a.id AS assetId, a.name AS name, a.labelCode AS labelCode,
+               s.assignedAt AS assignedAt, s.dueDate AS dueDate,
+               s.returnedAt AS returnedAt, COALESCE(s.returnCondition, a.condition) AS condition
+        FROM assignments s JOIN assets a ON a.id = s.assetId
+        WHERE s.holderId = :holderId
+        ORDER BY CASE WHEN s.returnedAt IS NULL THEN 0 ELSE 1 END, s.assignedAt DESC
+    """)
+    fun observeHolderAssets(holderId: Long): Flow<List<HolderAssetItem>>
+
     @Query("SELECT COUNT(*) FROM holders")
     suspend fun getCount(): Int
 }
@@ -201,4 +245,65 @@ interface HolderDao {
 @Dao
 interface CategoryDao {
     @Upsert suspend fun upsert(category: CategoryEntity): Long
+    @Query("SELECT * FROM categories ORDER BY name")
+    fun observeCategories(): Flow<List<CategoryEntity>>
+}
+
+@Dao
+interface RepairDao {
+    @Query("SELECT * FROM repair_logs WHERE assetId = :assetId ORDER BY reportedAt DESC")
+    fun observeRepairs(assetId: Long): Flow<List<RepairLogEntity>>
+
+    @Insert
+    suspend fun insert(repair: RepairLogEntity): Long
+}
+
+data class ActivityListItem(
+    val id: Long,
+    val type: ActivityType,
+    val title: String,
+    val occurredAt: Long,
+    val note: String?,
+    val assetId: Long?,
+    val assetName: String?,
+    val assetLabelCode: String?,
+    val assetStatus: AssetStatus?,
+    val assetCondition: AssetCondition?,
+    val assetLocation: String?,
+    val assetCategoryName: String?,
+    val holderId: Long?,
+    val holderFirstName: String?,
+    val holderLastName: String?,
+    val holderEmail: String?,
+    val holderMinistry: String?,
+    val holderContactNumber: String?,
+    val holderAssetCount: Int?
+)
+
+@Dao
+interface ActivityDao {
+    @Query("""
+        SELECT act.id, act.type, act.title, act.occurredAt, act.note,
+               a.id AS assetId, a.name AS assetName, a.labelCode AS assetLabelCode,
+               a.status AS assetStatus, a.condition AS assetCondition, a.location AS assetLocation,
+               c.name AS assetCategoryName,
+               h.id AS holderId, h.firstName AS holderFirstName, h.lastName AS holderLastName,
+               h.email AS holderEmail, h.ministry AS holderMinistry, h.contactNumber AS holderContactNumber,
+               (SELECT COUNT(*) FROM assignments s WHERE s.holderId = h.id AND s.returnedAt IS NULL) AS holderAssetCount
+        FROM activities act
+        LEFT JOIN assets a ON a.id = act.assetId
+        LEFT JOIN categories c ON c.id = a.categoryId
+        LEFT JOIN holders h ON h.id = act.holderId
+        ORDER BY act.occurredAt DESC, act.id DESC
+    """)
+    fun observeActivities(): Flow<List<ActivityListItem>>
+
+    @Insert
+    suspend fun insert(activity: ActivityEntity): Long
+
+    @Query("SELECT * FROM activities WHERE assetId = :assetId ORDER BY occurredAt DESC, id DESC")
+    fun observeAssetActivities(assetId: Long): Flow<List<ActivityEntity>>
+
+    @Query("SELECT COUNT(*) FROM activities")
+    suspend fun getCount(): Int
 }

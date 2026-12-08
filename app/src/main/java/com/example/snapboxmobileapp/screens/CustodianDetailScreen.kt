@@ -1,33 +1,53 @@
 package com.example.snapboxmobileapp.screens
 
-import androidx.compose.foundation.BorderStroke
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.snapboxmobileapp.data.local.*
-import com.example.snapboxmobileapp.ui.components.*
+import coil.compose.AsyncImage
+import com.example.snapboxmobileapp.data.local.AssetCondition
+import com.example.snapboxmobileapp.data.local.HolderEntity
+import com.example.snapboxmobileapp.data.local.HolderAssetItem
+import com.example.snapboxmobileapp.screens.CustodianDetailState
 import com.example.snapboxmobileapp.ui.theme.*
 import java.text.SimpleDateFormat
-import java.util.*
+import java.util.Date
+import java.util.Locale
+
+private val cardShape = RoundedCornerShape(20.dp)
+private val ministries = listOf("Media Ministry", "Music Ministry", "Ushering", "Youth Ministry", "Admin Office", "Worship Ministry", "Other")
 
 @Composable
 fun CustodianDetailScreen(
@@ -36,33 +56,23 @@ fun CustodianDetailScreen(
     onAssetClick: (Long) -> Unit,
     contentPadding: PaddingValues = PaddingValues()
 ) {
-    val state by viewModel.uiState.collectAsState()
+    val state by viewModel.state.collectAsState()
     val holder = state.holder
-
+    var editing by remember { mutableStateOf(false) }
     if (holder == null) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Bg),
-            contentAlignment = Alignment.Center
-        ) {
-            CircularProgressIndicator(color = Accent)
-        }
+        Box(Modifier.fillMaxSize().background(Bg), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         return
     }
-
-    if (state.isEditing) {
-        CustodianEditScreen(
-            holder = holder,
-            onCancel = { viewModel.setEditing(false) },
-            onSave = { updated -> viewModel.saveHolder(updated) },
-            contentPadding = contentPadding
-        )
+    if (editing) {
+        CustodianEditContent(holder, onCancel = { editing = false }, onSave = { updated ->
+            viewModel.save(updated) { editing = false }
+        }, contentPadding = contentPadding)
     } else {
-        CustodianInfoScreen(
+        CustodianInfoContent(
+            holder = holder,
             state = state,
+            onEdit = { editing = true },
             onBack = onBack,
-            onEdit = { viewModel.setEditing(true) },
             onAssetClick = onAssetClick,
             contentPadding = contentPadding
         )
@@ -70,1041 +80,281 @@ fun CustodianDetailScreen(
 }
 
 @Composable
-private fun CustodianInfoScreen(
-    state: CustodianDetailUiState,
-    onBack: () -> Unit,
+private fun CustodianInfoContent(
+    holder: HolderEntity,
+    state: CustodianDetailState,
     onEdit: () -> Unit,
+    onBack: () -> Unit,
     onAssetClick: (Long) -> Unit,
     contentPadding: PaddingValues
-) {
-    val holder = state.holder ?: return
+)  {
+    var isSearchOpen by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
 
-    val initials = buildString {
-        if (holder.firstName.isNotEmpty()) append(holder.firstName.first())
-        if (holder.lastName.isNotEmpty()) append(holder.lastName.first())
-    }.uppercase()
-
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Bg),
-        contentPadding = PaddingValues(
-            start = 16.dp,
-            end = 16.dp,
-            top = contentPadding.calculateTopPadding() + 16.dp,
-            bottom = contentPadding.calculateBottomPadding() + 16.dp
-        ),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        // Top Header
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    IconButton(onClick = onBack, modifier = Modifier.size(36.dp)) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = TextPrimary
-                        )
-                    }
-                    Text(
-                        text = "C U S T O D I A N",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 2.sp
-                        ),
-                        color = TextPrimary
-                    )
-                }
-
-                Button(
-                    onClick = onEdit,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.White,
-                        contentColor = TextPrimary
-                    ),
-                    shape = RoundedCornerShape(50),
-                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Edit,
-                        contentDescription = null,
-                        modifier = Modifier.size(14.dp),
-                        tint = TextPrimary
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = "Edit",
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                        color = TextPrimary
-                    )
-                }
-            }
-        }
-
-        // Main Profile Card
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(64.dp)
-                                .clip(CircleShape)
-                                .background(IconTile),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = initials,
-                                color = Color.White,
-                                style = MaterialTheme.typography.titleLarge.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 22.sp
-                                )
-                            )
-                        }
-
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                text = "${holder.firstName} ${holder.lastName}",
-                                color = TextPrimary,
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 18.sp
-                                )
-                            )
-
-                            if (!holder.ministry.isNullOrEmpty()) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(50))
-                                        .background(TextPrimary)
-                                        .padding(horizontal = 10.dp, vertical = 3.dp)
-                                ) {
-                                    Text(
-                                        text = holder.ministry,
-                                        color = Color.White,
-                                        style = MaterialTheme.typography.bodySmall.copy(
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = 11.sp
-                                        )
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    HorizontalDivider(color = Border.copy(alpha = 0.2f))
-
-                    // Email row
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(
-                                text = "Email",
-                                color = TextMuted,
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp)
-                            )
-                            Text(
-                                text = holder.email ?: "None",
-                                color = TextPrimary,
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp
-                                )
-                            )
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(IconTile)
-                                .clickable { },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Email,
-                                contentDescription = "Email",
-                                tint = Color.White,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-
-                    // Phone row
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(
-                                text = "Phone",
-                                color = TextMuted,
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp)
-                            )
-                            Text(
-                                text = holder.contactNumber ?: "None",
-                                color = TextPrimary,
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp
-                                )
-                            )
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(IconTile)
-                                .clickable { },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Phone,
-                                contentDescription = "Call",
-                                tint = Color.White,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-
-                    Text(
-                        text = "You see Edit because you are an Assignment Officer.",
-                        color = TextMuted,
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp)
-                    )
-                }
-            }
-        }
-
-        // Stats Row (Holding, Overdue, Returned)
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                StatCard(
-                    number = state.holdingCount.toString(),
-                    label = "Holding",
-                    modifier = Modifier.weight(1f)
-                )
-                StatCard(
-                    number = state.overdueCount.toString(),
-                    label = "Overdue",
-                    modifier = Modifier.weight(1f)
-                )
-                StatCard(
-                    number = state.totalPastCount.toString(),
-                    label = "Returned",
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-
-        // Overdue Warning Banner (if overdue assets exist)
-        if (state.overdueCount > 0) {
-            val overdueItem = state.overdueAssets.first()
-            item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onAssetClick(overdueItem.assetId) },
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = WarnColor)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(TextPrimary.copy(alpha = 0.1f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Schedule,
-                                contentDescription = null,
-                                tint = TextPrimary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "${state.overdueCount} item is overdue",
-                                color = TextPrimary,
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
-                            )
-                            Text(
-                                text = "${overdueItem.assetName} - ${overdueItem.labelCode ?: ""} - due ${formatDateShort(overdueItem.dueDate)}",
-                                color = TextPrimary,
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp)
-                            )
-                        }
-
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = TextPrimary
-                        )
-                    }
-                }
-            }
-        }
-
-        // Section: HOLDING NOW
-        item {
-            CapsText(
-                text = "HOLDING NOW",
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                color = TextPrimary
-            )
-        }
-
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White)
-            ) {
-                if (state.holdingAssets.isEmpty()) {
-                    Text(
-                        text = "Not currently holding any assets.",
-                        color = TextMuted,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(16.dp)
-                    )
-                } else {
-                    Column {
-                        state.holdingAssets.forEachIndexed { index, item ->
-                            val dueDate = item.dueDate
-                            val isOverdue = dueDate != null && dueDate < System.currentTimeMillis()
-                            val daysOverdue = if (dueDate != null && isOverdue) calculateDaysOverdue(dueDate) else 0L
-                            val daysDue = if (dueDate != null && !isOverdue) calculateDaysUntilDue(dueDate) else 0L
-
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { onAssetClick(item.assetId) }
-                                    .padding(14.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(IconTile),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = getAssetIcon(item.assetName),
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                }
-
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                                ) {
-                                    Text(
-                                        text = item.assetName,
-                                        color = TextPrimary,
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
-                                    )
-                                    Text(
-                                        text = "${item.labelCode ?: ""} - since ${formatDateShort(item.assignedAt)}",
-                                        color = TextMuted,
-                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp)
-                                    )
-
-                                    if (isOverdue) {
-                                        Row(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(50))
-                                                .background(ErrorColor)
-                                                .padding(horizontal = 8.dp, vertical = 2.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Schedule,
-                                                contentDescription = null,
-                                                tint = Color.White,
-                                                modifier = Modifier.size(10.dp)
-                                            )
-                                            Text(
-                                                text = "Overdue $daysOverdue days",
-                                                color = Color.White,
-                                                style = MaterialTheme.typography.bodySmall.copy(
-                                                    fontSize = 10.sp,
-                                                    fontWeight = FontWeight.Bold
-                                                )
-                                            )
-                                        }
-                                    } else if (item.dueDate != null) {
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(50))
-                                                .border(1.dp, TextMuted.copy(alpha = 0.4f), RoundedCornerShape(50))
-                                                .padding(horizontal = 8.dp, vertical = 2.dp)
-                                        ) {
-                                            Text(
-                                                text = "Due in $daysDue days",
-                                                color = TextMuted,
-                                                style = MaterialTheme.typography.bodySmall.copy(
-                                                    fontSize = 10.sp,
-                                                    fontWeight = FontWeight.SemiBold
-                                                )
-                                            )
-                                        }
-                                    }
-                                }
-
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                    contentDescription = null,
-                                    tint = TextMuted
-                                )
-                            }
-
-                            if (index < state.holdingAssets.size - 1) {
-                                HorizontalDivider(color = Border.copy(alpha = 0.15f))
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Section: PAST ASSETS
-        item {
-            CapsText(
-                text = "PAST ASSETS",
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                color = TextPrimary
-            )
-        }
-
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White)
-            ) {
-                if (state.pastAssets.isEmpty()) {
-                    Text(
-                        text = "No past assets recorded.",
-                        color = TextMuted,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(16.dp)
-                    )
-                } else {
-                    Column {
-                        state.pastAssets.forEachIndexed { index, item ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { onAssetClick(item.assetId) }
-                                    .padding(14.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(IconTile),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = getAssetIcon(item.assetName),
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                }
-
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                                ) {
-                                    Text(
-                                        text = item.assetName,
-                                        color = TextPrimary,
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
-                                    )
-                                    Text(
-                                        text = "${formatDateShort(item.assignedAt)} – ${formatDateShort(item.returnedAt)}",
-                                        color = TextMuted,
-                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp)
-                                    )
-                                    ConditionBadge(item.returnCondition ?: AssetCondition.GOOD)
-                                }
-
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                    contentDescription = null,
-                                    tint = TextMuted
-                                )
-                            }
-
-                            if (index < state.pastAssets.size - 1) {
-                                HorizontalDivider(color = Border.copy(alpha = 0.15f))
-                            }
-                        }
-
-                        HorizontalDivider(color = Border.copy(alpha = 0.15f))
-
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 12.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = "Showing ${state.pastAssets.size} of ${state.totalPastCount.coerceAtLeast(state.pastAssets.size)}",
-                                color = TextMuted,
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp)
-                            )
-                            Text(
-                                text = "Load more",
-                                color = TextPrimary,
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                modifier = Modifier.clickable { }
-                            )
-                        }
-                    }
-                }
-            }
-        }
+    val q = searchQuery.trim()
+    val allAssets = if (q.isEmpty()) state.assets else state.assets.filter {
+        it.name.contains(q, ignoreCase = true) || (it.labelCode?.contains(q, ignoreCase = true) == true)
     }
-}
 
-@Composable
-private fun StatCard(number: String, label: String, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White)
-    ) {
-        Column(
-            modifier = Modifier
-                .padding(14.dp)
-                .fillMaxWidth(),
-            horizontalAlignment = Alignment.Start,
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Text(
-                text = number,
-                color = TextPrimary,
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 22.sp
-                )
-            )
-            Text(
-                text = label,
-                color = TextMuted,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun CustodianEditScreen(
-    holder: HolderEntity,
-    onCancel: () -> Unit,
-    onSave: (HolderEntity) -> Unit,
-    contentPadding: PaddingValues
-) {
-    var firstName by remember { mutableStateOf(holder.firstName) }
-    var lastName by remember { mutableStateOf(holder.lastName) }
-    var email by remember { mutableStateOf(holder.email ?: "") }
-    var phone by remember { mutableStateOf(holder.contactNumber ?: "") }
-    var ministry by remember { mutableStateOf(holder.ministry ?: "") }
-    var ministryExpanded by remember { mutableStateOf(false) }
-
-    val ministryOptions = listOf(
-        "Media Ministry",
-        "Music Ministry",
-        "Ushering",
-        "Youth Ministry",
-        "Admin Office"
-    )
-
-    val initials = buildString {
-        if (firstName.isNotEmpty()) append(firstName.first())
-        if (lastName.isNotEmpty()) append(lastName.first())
-    }.uppercase()
-
+    val active = allAssets.filter { it.returnedAt == null }
+    val past = allAssets.filter { it.returnedAt != null }
+    val overdue = active.count { it.dueDate != null && it.dueDate < System.currentTimeMillis() }
     LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Bg),
-        contentPadding = PaddingValues(
-            start = 16.dp,
-            end = 16.dp,
-            top = contentPadding.calculateTopPadding() + 16.dp,
-            bottom = contentPadding.calculateBottomPadding() + 16.dp
-        ),
+        modifier = Modifier.fillMaxSize().background(Bg),
+        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = contentPadding.calculateTopPadding() + 20.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Top Header
         item {
-            Text(
-                text = "C U S T O D I A N",
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 2.sp
-                ),
-                color = TextPrimary,
-                modifier = Modifier.padding(vertical = 4.dp)
-            )
-        }
-
-        // Profile Photo Section
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = "PROFILE PHOTO",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        letterSpacing = 1.sp
-                    ),
-                    color = TextMuted
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Box(modifier = Modifier.size(64.dp)) {
-                        Box(
-                            modifier = Modifier
-                                .size(60.dp)
-                                .clip(CircleShape)
-                                .background(IconTile),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = initials,
-                                color = Color.White,
-                                style = MaterialTheme.typography.titleLarge.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 20.sp
-                                )
-                            )
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .size(22.dp)
-                                .align(Alignment.BottomEnd)
-                                .clip(CircleShape)
-                                .background(WarnColor),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.CameraAlt,
-                                contentDescription = null,
-                                tint = TextPrimary,
-                                modifier = Modifier.size(12.dp)
-                            )
-                        }
-                    }
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = { },
-                            shape = RoundedCornerShape(50),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                containerColor = Color.White,
-                                contentColor = TextPrimary
-                            ),
-                            border = BorderStroke(1.dp, Border.copy(alpha = 0.4f)),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                        ) {
-                            Text(
-                                text = "Change photo",
-                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold)
-                            )
-                        }
-
-                        OutlinedButton(
-                            onClick = { },
-                            shape = RoundedCornerShape(50),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                containerColor = Color.White,
-                                contentColor = TextPrimary
-                            ),
-                            border = BorderStroke(1.dp, Border.copy(alpha = 0.4f)),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                        ) {
-                            Text(
-                                text = "Remove",
-                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold)
-                            )
-                        }
-                    }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = TextPrimary) }
+                    CapsText("CUSTODIAN", MaterialTheme.typography.headlineMedium, color = TextPrimary)
                 }
-            }
-        }
-
-        // Form Fields
-        item {
-            OutlinedTextField(
-                value = firstName,
-                onValueChange = { firstName = it },
-                label = { Text("First name") },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White,
-                    focusedBorderColor = Accent,
-                    unfocusedBorderColor = Border.copy(alpha = 0.4f)
-                )
-            )
-        }
-
-        item {
-            OutlinedTextField(
-                value = lastName,
-                onValueChange = { lastName = it },
-                label = { Text("Last name") },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White,
-                    focusedBorderColor = Accent,
-                    unfocusedBorderColor = Border.copy(alpha = 0.4f)
-                )
-            )
-        }
-
-        item {
-            OutlinedTextField(
-                value = email,
-                onValueChange = { email = it },
-                label = { Text("Email") },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White,
-                    focusedBorderColor = Accent,
-                    unfocusedBorderColor = Border.copy(alpha = 0.4f)
-                )
-            )
-        }
-
-        item {
-            OutlinedTextField(
-                value = phone,
-                onValueChange = { phone = it },
-                label = { Text("Phone") },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White,
-                    focusedBorderColor = Accent,
-                    unfocusedBorderColor = Border.copy(alpha = 0.4f)
-                )
-            )
-        }
-
-        item {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                OutlinedTextField(
-                    value = ministry,
-                    onValueChange = { },
-                    readOnly = true,
-                    enabled = false,
-                    label = { Text("Ministry") },
-                    trailingIcon = {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(if (isSearchOpen) TextPrimary else Accent)
+                            .clickable { isSearchOpen = !isSearchOpen; if (!isSearchOpen) searchQuery = "" },
+                        contentAlignment = Alignment.Center
+                    ) {
                         Icon(
-                            imageVector = Icons.Default.ArrowDropDown,
-                            contentDescription = "Select Ministry",
-                            tint = TextPrimary
+                            imageVector = if (isSearchOpen) Icons.Default.Close else Icons.Default.Search,
+                            contentDescription = "Search custodian assets",
+                            tint = if (isSearchOpen) Accent else Color.White,
+                            modifier = Modifier.size(18.dp)
                         )
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        disabledTextColor = TextPrimary,
-                        disabledContainerColor = Color.White,
-                        disabledBorderColor = Border.copy(alpha = 0.4f),
-                        disabledLabelColor = TextMuted,
-                        disabledTrailingIconColor = TextPrimary
-                    )
-                )
-
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .clip(RoundedCornerShape(16.dp))
-                        .clickable { ministryExpanded = !ministryExpanded }
-                )
-
-                DropdownMenu(
-                    expanded = ministryExpanded,
-                    onDismissRequest = { ministryExpanded = false }
-                ) {
-                    ministryOptions.forEach { option ->
-                        DropdownMenuItem(
-                            text = { Text(option) },
-                            onClick = {
-                                ministry = option
-                                ministryExpanded = false
-                            }
-                        )
+                    }
+                    OutlinedButton(onClick = onEdit, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp)) {
+                        Icon(Icons.Default.Edit, null, Modifier.size(16.dp)); Spacer(Modifier.width(5.dp)); Text("Edit")
                     }
                 }
             }
         }
-
-        // Info Callout Box
         item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White)
-            ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Info,
-                        contentDescription = null,
-                        tint = TextMuted,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Text(
-                        text = "Contact details only. Assets are managed through check out and check in.",
-                        color = TextMuted,
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp)
-                    )
-                }
-            }
-        }
-
-        // Action Buttons Row
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onCancel,
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(50),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = Color.White,
-                        contentColor = TextPrimary
-                    ),
-                    border = BorderStroke(1.dp, Border.copy(alpha = 0.4f)),
-                    contentPadding = PaddingValues(vertical = 12.dp)
-                ) {
-                    Text(
-                        text = "Cancel",
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
-                    )
-                }
-
-                Button(
-                    onClick = {
-                        onSave(
-                            holder.copy(
-                                firstName = firstName,
-                                lastName = lastName,
-                                email = email.ifEmpty { null },
-                                contactNumber = phone.ifEmpty { null },
-                                ministry = ministry.ifEmpty { null }
-                            )
+            AnimatedVisibility(visible = isSearchOpen) {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = {
+                        Text(
+                            "Search assigned assets...",
+                            color = TextMuted,
+                            style = MaterialTheme.typography.bodyMedium
                         )
                     },
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Accent,
-                        contentColor = Color.White
-                    ),
+                    singleLine = true,
                     shape = RoundedCornerShape(50),
-                    contentPadding = PaddingValues(vertical = 12.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Check,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = Color.White
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = "Save changes",
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
-                    )
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = SurfaceColor,
+                        unfocusedContainerColor = SurfaceColor,
+                        focusedBorderColor = Accent,
+                        unfocusedBorderColor = Border.copy(alpha = 0.3f)
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+        item {
+            Column(Modifier.fillMaxWidth().clip(cardShape).background(SurfaceColor).padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ProfileAvatar(holder.photoUri, holder.firstName, holder.lastName, 72)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("${holder.firstName} ${holder.lastName}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = TextPrimary)
+                        Spacer(Modifier.height(5.dp))
+                        Text(holder.ministry.orEmpty(), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.clip(CircleShape).background(TextPrimary).padding(horizontal = 11.dp, vertical = 4.dp))
+                    }
+                }
+                HorizontalDivider(Modifier.padding(vertical = 14.dp), color = Border.copy(alpha = .35f))
+                ContactLine("Email", holder.email ?: "Not provided", Icons.Default.Email)
+                Spacer(Modifier.height(12.dp))
+                ContactLine("Phone", holder.contactNumber ?: "Not provided", Icons.Default.Phone)
+                Spacer(Modifier.height(12.dp))
+                Text("You see Edit because you are an Assignment Officer.", color = TextMuted, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CountCard(active.size.toString(), "Holding", Modifier.weight(1f))
+                CountCard(overdue.toString(), "Overdue", Modifier.weight(1f))
+                CountCard(past.size.toString(), "Returned", Modifier.weight(1f))
+            }
+        }
+        if (overdue > 0) item {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(WarnColor).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Schedule, null, tint = TextPrimary)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("$overdue ${if (overdue == 1) "item is" else "items are"} overdue", fontWeight = FontWeight.Bold, color = TextPrimary)
+                    Text(active.firstOrNull { it.dueDate != null && it.dueDate < System.currentTimeMillis() }?.let { "${it.name} · ${it.labelCode.orEmpty()}" } ?: "Please arrange return", color = TextPrimary, style = MaterialTheme.typography.bodySmall)
+                }
+                Icon(Icons.Default.ChevronRight, null, tint = TextPrimary)
+            }
+        }
+        item {
+            AssetSection("HOLDING NOW", active, true, onAssetClick)
+        }
+
+        item {
+            AssetSection("PAST ASSETS", past, false, onAssetClick)
+        }
+    }
+}
+
+@Composable
+private fun AssetSection(
+    title: String,
+    assets: List<HolderAssetItem>,
+    active: Boolean,
+    onAssetClick: (Long) -> Unit
+) {
+    Column(Modifier.fillMaxWidth().clip(cardShape).background(SurfaceColor).padding(horizontal = 16.dp, vertical = 14.dp)) {
+        Text(title, color = TextPrimary, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp, fontSize = 14.sp)
+        if (assets.isEmpty()) {
+            Text(if (active) "No assets currently assigned." else "No returned assets yet.", color = TextMuted, modifier = Modifier.padding(top = 14.dp))
+        } else assets.forEachIndexed { index, asset ->
+            if (index > 0) HorizontalDivider(Modifier.padding(vertical = 12.dp), color = Border.copy(alpha = .35f))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable {
+                        onAssetClick(asset.assetId)
+                    }
+                    .padding(vertical = 4.dp)
+            ) {
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(13.dp)).background(IconTile), contentAlignment = Alignment.Center) {
+                    Icon(if (asset.name.contains("phone", true)) Icons.Default.Smartphone else Icons.Default.CameraAlt, null, tint = Color.White)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(asset.name, color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                    Text("${asset.labelCode ?: "No asset code"} · ${if (active) "since" else "returned"} ${formatDate(if (active) asset.assignedAt else asset.returnedAt ?: asset.assignedAt)}", color = TextMuted, style = MaterialTheme.typography.bodySmall)
+                    val overdue = active && asset.dueDate != null && asset.dueDate < System.currentTimeMillis()
+                    val badge = when { overdue -> "Overdue"; active && asset.dueDate != null -> "Due ${formatDate(asset.dueDate)}"; asset.condition == AssetCondition.GOOD -> "Good"; asset.condition == AssetCondition.FAIR -> "Fair"; else -> asset.condition.name.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() } }
+                    Text(badge, color = if (overdue) Color.White else TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 3.dp).clip(CircleShape).background(if (overdue) ErrorColor else SurfaceColor).then(if (!overdue) Modifier.background(Color.Transparent) else Modifier).padding(horizontal = 8.dp, vertical = 2.dp))
+                }
+                Icon(Icons.Default.ChevronRight, null, tint = TextMuted)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CountCard(value: String, label: String, modifier: Modifier = Modifier) {
+    Column(modifier.clip(RoundedCornerShape(16.dp)).background(SurfaceColor).padding(12.dp)) {
+        Text(value, fontSize = 25.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+        Text(label, fontSize = 12.sp, color = TextMuted)
+    }
+}
+
+@Composable
+private fun ContactLine(label: String, value: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(label, color = TextMuted, style = MaterialTheme.typography.bodySmall)
+            Text(value, color = TextPrimary, fontWeight = FontWeight.SemiBold)
+        }
+        Box(Modifier.size(44.dp).clip(CircleShape).background(IconTile), contentAlignment = Alignment.Center) { Icon(icon, null, tint = Color.White) }
+    }
+}
+
+@Composable
+private fun CustodianEditContent(holder: HolderEntity, onCancel: () -> Unit, onSave: (HolderEntity) -> Unit, contentPadding: PaddingValues) {
+    var firstName by remember(holder.id) { mutableStateOf(holder.firstName) }
+    var lastName by remember(holder.id) { mutableStateOf(holder.lastName) }
+    var email by remember(holder.id) { mutableStateOf(holder.email.orEmpty()) }
+    var phone by remember(holder.id) { mutableStateOf(holder.contactNumber.orEmpty()) }
+    var ministry by remember(holder.id) { mutableStateOf(holder.ministry ?: ministries.first()) }
+    var photoUri by remember(holder.id) { mutableStateOf(holder.photoUri) }
+    var ministryExpanded by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) { }
+            photoUri = uri.toString()
+        }
+    }
+    LazyColumn(Modifier.fillMaxSize().background(Bg), contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = contentPadding.calculateTopPadding() + 20.dp, bottom = contentPadding.calculateBottomPadding() + 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { CapsText("CUSTODIAN", MaterialTheme.typography.headlineMedium, color = TextPrimary) }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box {
+                    ProfileAvatar(photoUri, firstName, lastName, 64)
+                    Box(Modifier.align(Alignment.BottomEnd).size(24.dp).clip(CircleShape).background(Accent), contentAlignment = Alignment.Center) { Icon(Icons.Default.CameraAlt, null, tint = TextPrimary, modifier = Modifier.size(15.dp)) }
+                }
+                Spacer(Modifier.width(14.dp))
+                Column {
+                    Text("PROFILE PHOTO", color = TextPrimary, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp, fontSize = 13.sp)
+                    Spacer(Modifier.height(5.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { photoPicker.launch(arrayOf("image/*")) }, colors = ButtonDefaults.buttonColors(containerColor = SurfaceColor, contentColor = TextPrimary), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) { Text("Change photo") }
+                        OutlinedButton(onClick = { photoUri = null }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) { Text("Remove") }
+                    }
+                }
+            }
+        }
+        item { LabeledInput("First name", firstName, { firstName = it }) }
+        item { LabeledInput("Last name", lastName, { lastName = it }) }
+        item { LabeledInput("Email", email, { email = it }, KeyboardType.Email) }
+        item { LabeledInput("Phone", phone, { phone = it }, KeyboardType.Phone) }
+        item {
+            Column {
+                Text("Ministry", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Spacer(Modifier.height(5.dp))
+                Box {
+                    OutlinedButton(onClick = { ministryExpanded = true }, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(28.dp), colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceColor), contentPadding = PaddingValues(horizontal = 16.dp)) {
+                        Text(ministry, modifier = Modifier.weight(1f), color = TextPrimary); Text("⌄", color = TextPrimary, fontSize = 20.sp)
+                    }
+                    DropdownMenu(expanded = ministryExpanded, onDismissRequest = { ministryExpanded = false }) {
+                        ministries.forEach { option -> DropdownMenuItem(text = { Text(option) }, onClick = { ministry = option; ministryExpanded = false }) }
+                    }
+                }
+            }
+        }
+        item {
+            Row(Modifier.fillMaxWidth().clip(cardShape).background(SurfaceColor).padding(12.dp), verticalAlignment = Alignment.Top) {
+                Icon(Icons.Default.Info, null, tint = TextPrimary, modifier = Modifier.padding(end = 8.dp).size(18.dp))
+                Text("Contact details only. Assets are managed through check out and check in.", color = TextPrimary, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        item {
+            if (error != null) Text(error!!, color = ErrorColor, style = MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f).height(48.dp), shape = RoundedCornerShape(28.dp)) { Text("Cancel") }
+                Button(onClick = {
+                    when {
+                        firstName.isBlank() || lastName.isBlank() -> error = "First and last name are required."
+                        email.isNotBlank() && !android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches() -> error = "Enter a valid email address."
+                        else -> onSave(holder.copy(firstName = firstName.trim(), lastName = lastName.trim(), email = email.trim().ifBlank { null }, contactNumber = phone.trim().ifBlank { null }, ministry = ministry, photoUri = photoUri))
+                    }
+                }, modifier = Modifier.weight(1.7f).height(48.dp), shape = RoundedCornerShape(28.dp), colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color.White)) {
+                    Icon(Icons.Default.Check, null); Spacer(Modifier.width(6.dp)); Text("Save changes", fontWeight = FontWeight.Bold)
                 }
             }
         }
     }
 }
 
-private fun formatDateShort(timestamp: Long?): String {
-    if (timestamp == null) return ""
-    val sdf = SimpleDateFormat("MMM d", Locale.getDefault())
-    return sdf.format(Date(timestamp))
-}
-
-private fun calculateDaysOverdue(dueDate: Long): Long {
-    val diff = System.currentTimeMillis() - dueDate
-    val days = diff / (1000 * 60 * 60 * 24L)
-    return if (days <= 0) 1 else days
-}
-
-private fun calculateDaysUntilDue(dueDate: Long): Long {
-    val diff = dueDate - System.currentTimeMillis()
-    val days = diff / (1000 * 60 * 60 * 24L)
-    return if (days <= 0) 0 else days
-}
-
 @Composable
-private fun getAssetIcon(assetName: String): ImageVector {
-    val lower = assetName.lowercase()
-    return when {
-        lower.contains("phone") || lower.contains("samsung") || lower.contains("a53") -> Icons.Default.Smartphone
-        lower.contains("tripod") || lower.contains("camera") -> Icons.Default.PhotoCamera
-        lower.contains("mic") || lower.contains("wireless") -> Icons.Default.Mic
-        lower.contains("projector") || lower.contains("epson") -> Icons.Default.Videocam
-        lower.contains("chair") || lower.contains("set") -> Icons.Default.EventSeat
-        else -> Icons.Default.Build
+private fun LabeledInput(label: String, value: String, onChange: (String) -> Unit, keyboard: KeyboardType = KeyboardType.Text) {
+    Column {
+        Text(label, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        Spacer(Modifier.height(4.dp))
+        OutlinedTextField(value = value, onValueChange = onChange, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(28.dp), keyboardOptions = KeyboardOptions(keyboardType = keyboard), colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = SurfaceColor, unfocusedContainerColor = SurfaceColor, focusedBorderColor = Border, unfocusedBorderColor = Border, focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary))
     }
 }
 
-@Preview(showBackground = true)
 @Composable
-private fun CustodianInfoScreenPreview() {
-    SnapBoxTheme {
-        CustodianInfoScreen(
-            state = CustodianDetailUiState(
-                holder = HolderEntity(
-                    id = 1,
-                    firstName = "Flora Mayumi",
-                    lastName = "Sakura",
-                    email = "floramsakura@gmail.com",
-                    ministry = "Media Ministry",
-                    contactNumber = "0917 123 4567"
-                ),
-                holdingAssets = listOf(
-                    CustodianHoldingItem(
-                        assignmentId = 1,
-                        assetId = 1,
-                        assetName = "Samsung A53",
-                        labelCode = "SAM-00012",
-                        assignedAt = System.currentTimeMillis() - 5 * 86400000L,
-                        dueDate = System.currentTimeMillis() + 7 * 86400000L,
-                        condition = AssetCondition.GOOD
-                    ),
-                    CustodianHoldingItem(
-                        assignmentId = 2,
-                        assetId = 2,
-                        assetName = "Tripod",
-                        labelCode = "SAM-00019",
-                        assignedAt = System.currentTimeMillis() - 14 * 86400000L,
-                        dueDate = System.currentTimeMillis() - 3 * 86400000L,
-                        condition = AssetCondition.NEEDS_REPAIR
-                    )
-                ),
-                pastAssets = listOf(
-                    CustodianPastItem(
-                        assignmentId = 3,
-                        assetId = 3,
-                        assetName = "Wireless Mic Set",
-                        assignedAt = System.currentTimeMillis() - 40 * 86400000L,
-                        returnedAt = System.currentTimeMillis() - 23 * 86400000L,
-                        returnCondition = AssetCondition.GOOD
-                    ),
-                    CustodianPastItem(
-                        assignmentId = 4,
-                        assetId = 4,
-                        assetName = "Epson Projector",
-                        assignedAt = System.currentTimeMillis() - 75 * 86400000L,
-                        returnedAt = System.currentTimeMillis() - 72 * 86400000L,
-                        returnCondition = AssetCondition.GOOD
-                    ),
-                    CustodianPastItem(
-                        assignmentId = 5,
-                        assetId = 5,
-                        assetName = "Folding Chairs (set)",
-                        assignedAt = System.currentTimeMillis() - 95 * 86400000L,
-                        returnedAt = System.currentTimeMillis() - 93 * 86400000L,
-                        returnCondition = AssetCondition.FAIR
-                    )
-                ),
-                returnedCount = 14,
-                isEditing = false,
-                isLoading = false
-            ),
-            onBack = {},
-            onEdit = {},
-            onAssetClick = {},
-            contentPadding = PaddingValues()
-        )
+private fun ProfileAvatar(uri: String?, first: String, last: String, size: Int) {
+    Box(Modifier.size(size.dp).clip(CircleShape).background(IconTile), contentAlignment = Alignment.Center) {
+        if (uri != null) AsyncImage(model = uri, contentDescription = "Custodian profile photo", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        else Text((first.firstOrNull()?.toString() ?: "") + (last.firstOrNull()?.toString() ?: ""), color = Color.White, fontWeight = FontWeight.Bold, fontSize = (size / 3).sp)
     }
 }
 
-@Preview(showBackground = true)
-@Composable
-private fun CustodianEditScreenPreview() {
-    SnapBoxTheme {
-        CustodianEditScreen(
-            holder = HolderEntity(
-                id = 1,
-                firstName = "Flora Mayumi",
-                lastName = "Sakura",
-                email = "floramsakura@gmail.com",
-                ministry = "Media Ministry",
-                contactNumber = "0917 123 4567"
-            ),
-            onCancel = {},
-            onSave = {},
-            contentPadding = PaddingValues()
-        )
-    }
-}
+private fun formatDate(time: Long): String = SimpleDateFormat("MMM d", Locale.getDefault()).format(Date(time))

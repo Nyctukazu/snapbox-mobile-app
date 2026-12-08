@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.example.snapboxmobileapp.ui.theme.Accent
 import com.example.snapboxmobileapp.ui.theme.Border
@@ -40,10 +41,16 @@ fun BottomNavBar(navController: NavController, scannerOpen: Boolean, onScannerCl
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
 
     fun go(path: String) {
-        navController.navigate(path) {
-            popUpTo(navController.graph.startDestinationId) { saveState = true }
-            launchSingleTop = true
-            restoreState = true
+        if (currentRoute == path) {
+            navController.popBackStack(path, inclusive = false)
+        } else {
+            navController.navigate(path) {
+                popUpTo(navController.graph.findStartDestination().id) {
+                    saveState = false
+                }
+                launchSingleTop = true
+                restoreState = false
+            }
         }
     }
 

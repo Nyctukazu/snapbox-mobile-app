@@ -38,7 +38,8 @@ data class AssetEntity(
     val isArchived: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
     val lastVerifiedAt: Long? = null,       // set by Verify mode
-    val warrantyExpiry: Long? = null
+    val warrantyExpiry: Long? = null,
+    val photoUri: String? = null
 )
 
 @Entity(tableName = "holders")
@@ -48,7 +49,8 @@ data class HolderEntity(
     val lastName: String,
     val ministry: String? = null,
     val contactNumber: String? = null,
-    val email: String? = null
+    val email: String? = null,
+    val photoUri: String? = null
 )
 
 @Entity(
@@ -81,4 +83,33 @@ data class RepairLogEntity(
     val issue: String,
     val reportedAt: Long = System.currentTimeMillis(),
     val repairedAt: Long? = null
+)
+
+enum class ActivityType {
+    LOG_IN,
+    ENCODED_ASSET,
+    ADDED_CUSTODIAN,
+    CHECKED_OUT,
+    CHECKED_IN,
+    VERIFIED_ASSET,
+    REPAIRED_ASSET,
+    REPORTED_PROBLEM
+}
+
+@Entity(
+    tableName = "activities",
+    foreignKeys = [
+        ForeignKey(AssetEntity::class, ["id"], ["assetId"], onDelete = ForeignKey.SET_NULL),
+        ForeignKey(HolderEntity::class, ["id"], ["holderId"], onDelete = ForeignKey.SET_NULL)
+    ],
+    indices = [Index("assetId"), Index("holderId"), Index("occurredAt")]
+)
+data class ActivityEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val type: ActivityType,
+    val title: String,
+    val assetId: Long? = null,
+    val holderId: Long? = null,
+    val occurredAt: Long = System.currentTimeMillis(),
+    val note: String? = null
 )

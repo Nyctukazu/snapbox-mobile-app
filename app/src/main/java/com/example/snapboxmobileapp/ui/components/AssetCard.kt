@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,6 +29,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import com.example.snapboxmobileapp.data.local.AssetListItem
 import com.example.snapboxmobileapp.data.local.AssetStatus
 import com.example.snapboxmobileapp.ui.theme.SurfaceColor
@@ -59,7 +62,11 @@ fun AssetCard(item: AssetListItem, onClick: () -> Unit, modifier: Modifier = Mod
                 .background(IconTile),
             contentAlignment = Alignment.Center
         ) {
-            Icon(categoryIcon(item.categoryName), null, tint = Color.White, modifier = Modifier.size(24.dp))
+            if (item.photoUri != null) {
+                AsyncImage(model = item.photoUri, contentDescription = "${item.name} photo", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            } else {
+                Icon(categoryIcon(item.categoryName), null, tint = Color.White, modifier = Modifier.size(24.dp))
+            }
         }
 
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
