@@ -1,6 +1,5 @@
 package com.example.snapboxmobileapp.screens
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,12 +16,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,6 +30,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -48,6 +48,7 @@ import com.example.snapboxmobileapp.data.local.AssetCondition
 import com.example.snapboxmobileapp.data.local.AssetStatus
 import com.example.snapboxmobileapp.ui.components.ActivityCard
 import com.example.snapboxmobileapp.ui.components.FilterChips
+import com.example.snapboxmobileapp.ui.components.TopBarWithSearchOverlay
 import com.example.snapboxmobileapp.ui.theme.Accent
 import com.example.snapboxmobileapp.ui.theme.Bg
 import com.example.snapboxmobileapp.ui.theme.Border
@@ -97,8 +98,14 @@ fun ActivitiesContent(
 ) {
     val filters = ActivityFilter.entries
     val chipLabels = filters.map { it.label }
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(Unit) {
+        listState.scrollToItem(0)
+    }
 
     LazyColumn(
+        state = listState,
         modifier = Modifier
             .fillMaxSize()
             .background(Bg),
@@ -111,62 +118,15 @@ fun ActivitiesContent(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                CapsText("Activity", MaterialTheme.typography.headlineLarge, color = TextPrimary)
-
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(if (state.isSearchOpen) TextPrimary else Accent)
-                        .border(
-                            width = if (state.isSearchOpen) 1.5.dp else 0.dp,
-                            color = if (state.isSearchOpen) Accent else Color.Transparent,
-                            shape = CircleShape
-                        )
-                        .clickable(onClick = onToggleSearch),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = if (state.isSearchOpen) Icons.Default.Close else Icons.Default.Search,
-                        contentDescription = if (state.isSearchOpen) "Close search" else "Search activities",
-                        tint = if (state.isSearchOpen) Accent else Color.White,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-        }
-
-        item {
-            AnimatedVisibility(visible = state.isSearchOpen) {
-                OutlinedTextField(
-                    value = state.searchQuery,
-                    onValueChange = onSearchQueryChange,
-                    placeholder = {
-                        Text(
-                            "Search asset, label, or custodian",
-                            color = TextMuted,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(50),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = SurfaceColor,
-                        unfocusedContainerColor = SurfaceColor,
-                        focusedBorderColor = Accent,
-                        unfocusedBorderColor = Border.copy(alpha = 0.4f),
-                        focusedTextColor = TextPrimary,
-                        unfocusedTextColor = TextPrimary,
-                        cursorColor = Accent
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
+            TopBarWithSearchOverlay(
+                title = "Activity",
+                isSearchOpen = state.isSearchOpen,
+                searchQuery = state.searchQuery,
+                onToggleSearch = onToggleSearch,
+                onSearchQueryChange = onSearchQueryChange,
+                placeholder = "Search asset, label, or custodian",
+                showNotifications = false
+            )
         }
 
         item {

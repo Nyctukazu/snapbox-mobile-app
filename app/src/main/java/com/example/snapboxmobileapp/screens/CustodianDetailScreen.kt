@@ -3,6 +3,7 @@ package com.example.snapboxmobileapp.screens
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -15,12 +16,13 @@ import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Phone
-import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -86,8 +88,16 @@ private fun CustodianInfoContent(
     onAssetClick: (Long) -> Unit,
     contentPadding: PaddingValues
 )  {
-    val active = state.assets.filter { it.returnedAt == null }
-    val past = state.assets.filter { it.returnedAt != null }
+    var isSearchOpen by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
+
+    val q = searchQuery.trim()
+    val allAssets = if (q.isEmpty()) state.assets else state.assets.filter {
+        it.name.contains(q, ignoreCase = true) || (it.labelCode?.contains(q, ignoreCase = true) == true)
+    }
+
+    val active = allAssets.filter { it.returnedAt == null }
+    val past = allAssets.filter { it.returnedAt != null }
     val overdue = active.count { it.dueDate != null && it.dueDate < System.currentTimeMillis() }
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(Bg),
@@ -100,9 +110,50 @@ private fun CustodianInfoContent(
                     IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = TextPrimary) }
                     CapsText("CUSTODIAN", MaterialTheme.typography.headlineMedium, color = TextPrimary)
                 }
-                OutlinedButton(onClick = onEdit, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
-                    Icon(Icons.Default.Edit, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)); Text("Edit")
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(if (isSearchOpen) TextPrimary else Accent)
+                            .clickable { isSearchOpen = !isSearchOpen; if (!isSearchOpen) searchQuery = "" },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (isSearchOpen) Icons.Default.Close else Icons.Default.Search,
+                            contentDescription = "Search custodian assets",
+                            tint = if (isSearchOpen) Accent else Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    OutlinedButton(onClick = onEdit, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp)) {
+                        Icon(Icons.Default.Edit, null, Modifier.size(16.dp)); Spacer(Modifier.width(5.dp)); Text("Edit")
+                    }
                 }
+            }
+        }
+        item {
+            AnimatedVisibility(visible = isSearchOpen) {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = {
+                        Text(
+                            "Search assigned assets...",
+                            color = TextMuted,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(50),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = SurfaceColor,
+                        unfocusedContainerColor = SurfaceColor,
+                        focusedBorderColor = Accent,
+                        unfocusedBorderColor = Border.copy(alpha = 0.3f)
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
         item {

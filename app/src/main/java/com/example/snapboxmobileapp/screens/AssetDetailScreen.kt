@@ -3,6 +3,7 @@ package com.example.snapboxmobileapp.screens
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -16,10 +17,12 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Tag
@@ -56,6 +59,8 @@ fun AssetDetailScreen(
     var editing by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableIntStateOf(0) }
     var showReport by remember { mutableStateOf(false) }
+    var isSearchOpen by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
     if (asset == null) {
         Box(Modifier.fillMaxSize().background(Bg), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         return
@@ -76,9 +81,50 @@ fun AssetDetailScreen(
                         IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Back", tint = TextPrimary) }
                         CapsText("ASSET", MaterialTheme.typography.headlineMedium, color = TextPrimary)
                     }
-                    OutlinedButton(onClick = { editing = true }, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp)) {
-                        Icon(Icons.Default.Edit, null, Modifier.size(16.dp)); Spacer(Modifier.width(5.dp)); Text("Edit")
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(if (isSearchOpen) TextPrimary else Accent)
+                                .clickable { isSearchOpen = !isSearchOpen; if (!isSearchOpen) searchQuery = "" },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (isSearchOpen) Icons.Default.Close else Icons.Default.Search,
+                                contentDescription = "Search detail",
+                                tint = if (isSearchOpen) Accent else Color.White,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        OutlinedButton(onClick = { editing = true }, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp)) {
+                            Icon(Icons.Default.Edit, null, Modifier.size(16.dp)); Spacer(Modifier.width(5.dp)); Text("Edit")
+                        }
                     }
+                }
+            }
+            item {
+                AnimatedVisibility(visible = isSearchOpen) {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        placeholder = {
+                            Text(
+                                "Search custody, repairs, or logs...",
+                                color = TextMuted,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(50),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = SurfaceColor,
+                            unfocusedContainerColor = SurfaceColor,
+                            focusedBorderColor = Accent,
+                            unfocusedBorderColor = Border.copy(alpha = 0.3f)
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
             item { AssetSummaryCard(asset, state) }
@@ -118,17 +164,27 @@ fun AssetDetailScreen(
                     }
                 }
             }
+            val q = searchQuery.trim()
+            val filteredAssignments = if (q.isEmpty()) state.assignments else state.assignments.filter {
+                "${it.holderFirstName} ${it.holderLastName}".contains(q, ignoreCase = true)
+            }
+            val filteredRepairs = if (q.isEmpty()) state.repairs else state.repairs.filter {
+                it.issue.contains(q, ignoreCase = true)
+            }
+            val filteredActivities = if (q.isEmpty()) state.activities else state.activities.filter {
+                it.title.contains(q, ignoreCase = true) || (it.note?.contains(q, ignoreCase = true) == true)
+            }
             when (selectedTab) {
                 0 -> {
-                    item { CurrentCustodyCard(state.assignments.firstOrNull { it.returnedAt == null }) }
-                    item { PastCustodyCard(state.assignments.filter { it.returnedAt != null }) }
+                    item { CurrentCustodyCard(filteredAssignments.firstOrNull { it.returnedAt == null }) }
+                    item { PastCustodyCard(filteredAssignments.filter { it.returnedAt != null }) }
                 }
                 1 -> {
-                    items(state.repairs.size) { index -> RepairCard(state.repairs[index]) }
+                    items(filteredRepairs.size) { index -> RepairCard(filteredRepairs[index]) }
                     item { ConditionHistoryCard(state) }
                     item { OutlinedButton(onClick = { showReport = true }, modifier = Modifier.fillMaxWidth().height(48.dp), shape = CircleShape) { Icon(Icons.Default.Flag, null); Spacer(Modifier.width(8.dp)); Text("Report a problem") } }
                 }
-                2 -> item { ActivityLogCard(state.activities) }
+                2 -> item { ActivityLogCard(filteredActivities) }
                 3 -> {
                     item { LabelCard(asset) }
                     item { WarrantyCard(asset) }
