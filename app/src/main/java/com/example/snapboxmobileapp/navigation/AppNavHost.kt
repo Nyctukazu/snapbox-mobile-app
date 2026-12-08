@@ -21,7 +21,9 @@ import com.example.snapboxmobileapp.screens.CustodianViewModel
 import com.example.snapboxmobileapp.screens.CustodianDetailScreen
 import com.example.snapboxmobileapp.screens.CustodianDetailViewModel
 import com.example.snapboxmobileapp.screens.HomeScreen
+import com.example.snapboxmobileapp.screens.HomeViewModel
 import com.example.snapboxmobileapp.screens.InventoryScreen
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import com.example.snapboxmobileapp.screens.InventoryViewModel
 import com.example.snapboxmobileapp.screens.MenuScreen
 
@@ -36,12 +38,34 @@ fun AppNavHost(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier
 ) {
+    fun navigateTab(route: String) {
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = false
+            }
+            launchSingleTop = true
+            restoreState = false
+        }
+    }
+
     NavHost(
         navController = navController,
         startDestination = Route.Home.path,
         modifier = modifier
     ) {
-        composable(Route.Home.path) { HomeScreen() }
+        composable(Route.Home.path) {
+            val vm: HomeViewModel = viewModel(
+                factory = viewModelFactory { initializer { HomeViewModel(db) } }
+            )
+            HomeScreen(
+                homeViewModel = vm,
+                onNavigateToInventory = { navigateTab(Route.Inventory.path) },
+                onNavigateToActivities = { navigateTab(Route.Activities.path) },
+                onAssetClick = { assetId -> navController.navigate("asset_detail/$assetId") },
+                onCustodianClick = { holderId -> navController.navigate("custodian_detail/$holderId") },
+                contentPadding = contentPadding
+            )
+        }
 
         composable(Route.Inventory.path) {
             val vm: InventoryViewModel = viewModel(
@@ -61,7 +85,7 @@ fun AppNavHost(
             )
             ActivitiesScreen(
                 viewModel = vm,
-                onAssetClick = { navController.navigate(Route.Inventory.path) },
+                onAssetClick = { navigateTab(Route.Inventory.path) },
                 onCustodianClick = { navController.navigate(CUSTODIAN_ROUTE) },
                 contentPadding = contentPadding
             )

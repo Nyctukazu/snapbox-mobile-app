@@ -1,4 +1,4 @@
-package com.example.snapboxmobileapp.scanner
+package com.example.snapboxmobileapp.navigation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
