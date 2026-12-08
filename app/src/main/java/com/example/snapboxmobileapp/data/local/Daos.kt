@@ -60,9 +60,12 @@ interface AssetDao {
     ORDER BY a.name
 """)
     fun observeListItems(): Flow<List<AssetListItem>>
+
+    data class UsedLabelRow(val labelCode: String, val name: String)
+
+    @Query("SELECT labelCode, name FROM assets WHERE labelCode IS NOT NULL")
+    fun observeUsedLabels(): Flow<List<UsedLabelRow>>
 }
-
-
 data class AssetAssignmentDetail(
     val id: Long,
     val holderId: Long,

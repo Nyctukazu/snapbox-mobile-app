@@ -78,6 +78,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.res.painterResource
 import com.example.snapboxmobileapp.R
 import com.example.snapboxmobileapp.ui.theme.Accent
+import com.example.snapboxmobileapp.ui.theme.Bg
 import com.example.snapboxmobileapp.ui.theme.Border
 import com.example.snapboxmobileapp.ui.theme.CapsText
 import com.example.snapboxmobileapp.ui.theme.ErrorColor
@@ -85,6 +86,7 @@ import com.example.snapboxmobileapp.ui.theme.IconTile
 import com.example.snapboxmobileapp.ui.theme.SurfaceColor
 import com.example.snapboxmobileapp.ui.theme.TextMuted
 import com.example.snapboxmobileapp.ui.theme.TextPrimary
+import com.example.snapboxmobileapp.ui.theme.CapsText
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -118,6 +120,11 @@ import androidx.compose.material.icons.outlined.ArrowCircleUp
 import androidx.compose.material.icons.outlined.DisabledByDefault
 import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material.icons.outlined.GppMaybe
+import com.example.snapboxmobileapp.label.FIRST_CODE
+import com.example.snapboxmobileapp.label.QrLabel
+import com.example.snapboxmobileapp.label.TOTAL_QR_CODES
+import com.example.snapboxmobileapp.label.LABEL_PREFIX
+
 
 data class MenuItemData(
     val title: String,
@@ -132,26 +139,27 @@ data class NotificationToggleItem(
     val subtitle: String,
     val icon: ImageVector
 )
-
-data class UserProfile(
-    val fullName: String = "Laurence Ryan Cruz",
-    val email: String = "laurenceryancruz@gmail.com",
-    val mobileNumber: String = "",
-    val position: String = "IT Support"
-) {
-    val initials: String
-        get() {
-            val parts = fullName.trim().split("\\s+".toRegex()).filter { it.isNotEmpty() }
-            return when {
-                parts.size >= 2 -> "${parts.first().first()}${parts.last().first()}".uppercase()
-                parts.size == 1 -> parts.first().take(2).uppercase()
-                else -> "LC"
-            }
+@Composable
+fun ScreenHeader(title: String, onBack: (() -> Unit)? = null) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (onBack != null) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = "Back",
+                tint = TextPrimary,
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .clickable { onBack() }
+            )
+            Spacer(Modifier.width(14.dp))
         }
+        CapsText(title, style = MaterialTheme.typography.headlineLarge, color = TextPrimary)
+    }
 }
 
 @Composable
-fun MenuScreen() {
+fun MenuScreen(usedLabels: List<QrLabel> = emptyList()) {
     var currentScreen by remember { mutableStateOf("main_menu") }
 
     val notificationSettings = remember {
@@ -167,7 +175,7 @@ fun MenuScreen() {
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = Color(0xFFF6D5B8)
+        containerColor = Bg
     ) { innerPadding ->
         val pad = Modifier.padding(innerPadding)
         val goBack = { currentScreen = "main_menu" }
@@ -189,12 +197,12 @@ fun MenuScreen() {
                 onBack = goBack,
                 modifier = pad
             )
-            "manage_labels" -> ManageLabelsScreen(onBack = goBack, modifier = pad)
             "export_reports" -> ExportReportsScreen(onBack = goBack, modifier = pad)
             "manage_locations" -> ManageLocationsScreen(onBack = goBack, modifier = pad)
             "about_us" -> AboutUsScreen(onBack = goBack, modifier = pad)
             "privacy_policy" -> PrivacyPolicyScreen(onBack = goBack, modifier = pad)
             "help_center" -> HelpCenterScreen(onBack = goBack, modifier = pad)
+            "manage_labels" -> ManageLabelsScreen(usedLabels = usedLabels, onBack = goBack, modifier = pad)
         }
     }
 }
@@ -256,142 +264,25 @@ fun MainMenuScreen(
 
     Column(
         modifier = modifier
-            .fillMaxWidth()
+            .fillMaxSize()
+            .background(Bg)
             .verticalScroll(rememberScrollState())
-            .padding(bottom = 32.dp)
+            .padding(horizontal = 16.dp, vertical = 16.dp)
+            .padding(bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(
-            text = "MAIN MENU",
-            color = Color(0xFF2B3044),
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 6.sp,
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
-        )
+        ScreenHeader("Main Menu")
 
         MenuSection(title = "NOTIFICATIONS", items = notificationItems)
-        Spacer(Modifier.height(20.dp))
         MenuSection(title = "WORK TOOLS", items = workToolsItems)
-        Spacer(Modifier.height(20.dp))
         MenuSection(title = "SUPPORT", items = supportItems)
 
-        Spacer(Modifier.height(20.dp))
         Text(
             text = "Version 1.0.0",
-            color = Color(0xFF5D606E),
-            fontSize = 13.sp,
+            color = TextMuted,
+            style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center
-        )
-    }
-}
-
-@Composable
-fun Header(
-    profile: UserProfile,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(Color(0xFFF6D5B8))
-            .padding(horizontal = 24.dp, vertical = 16.dp)
-    ) {
-        Text(
-            text = "MAIN MENU",
-            color = Color(0xFF2B3044),
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 6.sp
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(72.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFFFBF6F3)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = profile.initials,
-                    color = Color(0xFF2B3044),
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Column {
-                Text(
-                    text = profile.fullName,
-                    color = Color(0xFF2B3044),
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = profile.email,
-                    color = Color(0xFF6B6E7B),
-                    fontSize = 14.sp
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            RoleBadge(
-                text = "Inventory Manager",
-                backgroundColor = Color(0xFFFF8500),
-                textColor = Color.White,
-                modifier = Modifier.weight(1f)
-            )
-            RoleBadge(
-                text = "Assignment Officer",
-                backgroundColor = Color(0xFFFF8500),
-                textColor = Color.White,
-                modifier = Modifier.weight(1f)
-            )
-            RoleBadge(
-                text = "Super Admin",
-                backgroundColor = Color(0xFF2B3044),
-                textColor = Color(0xFFFF8500),
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-}
-
-@Composable
-fun RoleBadge(
-    text: String,
-    backgroundColor: Color,
-    textColor: Color,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(50))
-            .background(backgroundColor)
-            .padding(vertical = 8.dp, horizontal = 8.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = text,
-            color = textColor,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
-            fontStyle = FontStyle.Italic,
-            maxLines = 1
         )
     }
 }
@@ -402,40 +293,23 @@ fun MenuSection(
     items: List<MenuItemData>,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp)
-    ) {
-        Text(
-            text = title,
-            color = Color(0xFF5D606E),
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.5.sp,
-            modifier = Modifier.padding(bottom = 8.dp)
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        CapsText(
+            title,
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
+            color = TextMuted
         )
-
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            color = Color(0xFFFBF6F3),
-            border = BorderStroke(1.dp, Color(0xFF2B3044).copy(alpha = 0.5f))
+            shape = RoundedCornerShape(20.dp),
+            color = SurfaceColor,
+            border = BorderStroke(1.dp, TextPrimary.copy(alpha = 0.4f))
         ) {
             Column {
                 items.forEachIndexed { index, item ->
-                    MenuRowItem(
-                        title = item.title,
-                        subtitle = item.subtitle,
-                        icon = item.icon,
-                        onClick = item.onClick
-                    )
+                    MenuRowItem(item.title, item.subtitle, item.icon, item.onClick)
                     if (index < items.lastIndex) {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            thickness = 1.dp,
-                            color = Color(0xFF2B3044).copy(alpha = 0.15f)
-                        )
+                        HorizontalDivider(color = Border.copy(alpha = 0.2f))
                     }
                 }
             }
@@ -454,41 +328,16 @@ fun MenuRowItem(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = Color(0xFF2B3044),
-            modifier = Modifier.size(24.dp)
-        )
-
-        Spacer(Modifier.width(16.dp))
-
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                color = Color(0xFF2B3044),
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Medium
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = subtitle,
-                color = Color(0xFF6B6E7B),
-                fontSize = 11.sp,
-                fontStyle = FontStyle.Italic,
-                lineHeight = 14.sp
-            )
+        Icon(icon, null, tint = TextPrimary, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 15.sp)
+            Text(subtitle, color = TextMuted, fontSize = 12.sp)
         }
-
-        Icon(
-            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-            contentDescription = null,
-            tint = Color(0xFF2B3044),
-            modifier = Modifier.size(24.dp)
-        )
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = TextPrimary, modifier = Modifier.size(24.dp))
     }
 }
 
@@ -800,65 +649,86 @@ fun NotificationsScreenPreview() {
 
 @Composable
 fun ManageLabelsScreen(
+    usedLabels: List<QrLabel>,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     BackHandler { onBack() }
+
     var searchQuery by remember { mutableStateOf("") }
     var selectedFilter by remember { mutableIntStateOf(0) }
-    val selectedIds = remember { mutableStateMapOf(1L to true, 2L to true) }
+    var unusedShown by remember { mutableIntStateOf(20) }
+    val selectedNumbers = remember { mutableStateMapOf<Int, Boolean>() }
 
-    val qrList = remember {
-        listOf(
-            Triple(1L, "SB-000128", null to false),
-            Triple(2L, "SB-000129", null to false),
-            Triple(3L, "SB-000130", null to false),
-            Triple(4L, "SB-000087", "Laptop - Yadah Room" to true),
-            Triple(5L, "SB-000042", "Projector - Storage Room 1" to true)
-        )
+    val usedNumbers = remember(usedLabels) { usedLabels.map { it.number }.toSet() }
+    val unusedCount = TOTAL_QR_CODES - usedNumbers.size
+
+    val unusedLabels = remember(usedNumbers, unusedShown) {
+        generateSequence(FIRST_CODE) { it + 1 }
+            .take(TOTAL_QR_CODES)
+            .filter { it !in usedNumbers }
+            .take(unusedShown)
+            .map { QrLabel(it, null) }
+            .toList()
     }
 
-    val selectedCount = selectedIds.count { it.value }
+    val q = searchQuery.trim()
+
+    val typedNumber = remember(q) {
+        q.uppercase().removePrefix(LABEL_PREFIX.uppercase()).trim().toIntOrNull()
+            ?.takeIf { it in FIRST_CODE until FIRST_CODE + TOTAL_QR_CODES }
+    }
+    val pinned = typedNumber?.let { n ->
+        usedLabels.find { it.number == n } ?: QrLabel(n, null)
+    }
+
+    val visible = (listOfNotNull(pinned) + unusedLabels + usedLabels.sortedBy { it.number })
+        .distinctBy { it.number }
+        .filter { label ->
+            val matchesFilter = when (selectedFilter) {
+                1 -> !label.isUsed
+                2 -> label.isUsed
+                else -> true
+            }
+            val matchesSearch = q.isEmpty() ||
+                    label.number == typedNumber ||
+                    label.code.contains(q, ignoreCase = true) ||
+                    (label.assetInfo?.contains(q, ignoreCase = true) == true)
+            matchesFilter && matchesSearch
+        }
+
+    val selectedCount = selectedNumbers.count { it.value }
+    val canShowMore = unusedShown < unusedCount && selectedFilter != 2
 
     Column(
         modifier = modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 12.dp)
-            .padding(bottom = 32.dp),
+            .padding(bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        BackTopBar(onBack = onBack)
-
-        CapsText("MANAGE LABELS", style = MaterialTheme.typography.headlineLarge, color = TextPrimary)
-
-        // 2 Stats Cards
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Surface(
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(20.dp),
-                color = SurfaceColor,
-                border = BorderStroke(1.dp, TextPrimary.copy(alpha = 0.4f))
-            ) {
-                Column(Modifier.padding(16.dp)) {
-                    Text("128", fontSize = 32.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                    Text("Unused QR codes", fontSize = 12.sp, color = TextMuted)
-                }
-            }
-            Surface(
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(20.dp),
-                color = SurfaceColor,
-                border = BorderStroke(1.dp, TextPrimary.copy(alpha = 0.4f))
-            ) {
-                Column(Modifier.padding(16.dp)) {
-                    Text("342", fontSize = 32.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                    Text("Used QR codes", fontSize = 12.sp, color = TextMuted)
-                }
-            }
+        // Back arrow + title on one row
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = "Back",
+                tint = TextPrimary,
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .clickable { onBack() }
+            )
+            Spacer(Modifier.width(14.dp))
+            CapsText("MANAGE LABELS", style = MaterialTheme.typography.headlineLarge, color = TextPrimary)
         }
 
-        // Search Bar
+        // Stats
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            StatCard("%,d".format(unusedCount), "Unused QR codes", Modifier.weight(1f))
+            StatCard("%,d".format(usedNumbers.size), "Used QR codes", Modifier.weight(1f))
+        }
+
         OutlinedTextField(
             value = searchQuery,
             onValueChange = { searchQuery = it },
@@ -875,7 +745,6 @@ fun ManageLabelsScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
-        // Filter Chips
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("All", "Unused", "Used").forEachIndexed { index, label ->
                 val selected = selectedFilter == index
@@ -887,19 +756,17 @@ fun ManageLabelsScreen(
                         .clickable { selectedFilter = index }
                         .padding(horizontal = 20.dp, vertical = 8.dp)
                 ) {
-                    Text(
-                        label,
-                        color = if (selected) Color.White else TextPrimary,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp
-                    )
+                    Text(label, color = if (selected) Color.White else TextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
             }
         }
 
-        CapsText("QR LABELS · $selectedCount SELECTED", style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold), color = TextMuted)
+        CapsText(
+            "QR LABELS · $selectedCount SELECTED",
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
+            color = TextMuted
+        )
 
-        // List Container Card
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
@@ -907,83 +774,95 @@ fun ManageLabelsScreen(
             border = BorderStroke(1.dp, TextPrimary.copy(alpha = 0.4f))
         ) {
             Column {
-                val q = searchQuery.trim()
-                val filtered = qrList.filter { (_, code, info) ->
-                    val (assetInfo, isUsed) = info
-                    val matchesFilter = when (selectedFilter) {
-                        1 -> !isUsed
-                        2 -> isUsed
-                        else -> true
-                    }
-                    val matchesSearch = q.isEmpty() || code.contains(q, ignoreCase = true) || (assetInfo?.contains(q, ignoreCase = true) == true)
-                    matchesFilter && matchesSearch
-                }
-
-                filtered.forEachIndexed { i, (id, code, infoPair) ->
-                    val (assetInfo, isUsed) = infoPair
-                    val isChecked = selectedIds[id] == true
+                visible.forEachIndexed { i, label ->
+                    val isChecked = selectedNumbers[label.number] == true
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { selectedIds[id] = !isChecked }
+                            .clickable { selectedNumbers[label.number] = !isChecked }
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Checkbox(
                             checked = isChecked,
-                            onCheckedChange = { selectedIds[id] = it },
+                            onCheckedChange = { selectedNumbers[label.number] = it },
                             colors = CheckboxDefaults.colors(checkedColor = TextPrimary, checkmarkColor = Color.White)
                         )
-
                         Box(
                             modifier = Modifier
                                 .size(38.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(Color.Transparent)
                                 .border(1.dp, TextPrimary.copy(alpha = 0.4f), RoundedCornerShape(8.dp)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(Icons.Default.QrCode2, null, tint = TextPrimary, modifier = Modifier.size(24.dp))
                         }
-
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(code, fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 14.sp)
-                            if (assetInfo != null) {
-                                Text(assetInfo, color = TextMuted, fontSize = 11.sp)
-                            }
+                        Column(Modifier.weight(1f)) {
+                            Text(label.code, fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 14.sp)
+                            label.assetInfo?.let { Text(it, color = TextMuted, fontSize = 11.sp) }
                         }
-
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(50))
-                                .background(if (isUsed) TextPrimary else Color(0xFFFFE5CD))
+                                .background(if (label.isUsed) TextPrimary else Color(0xFFFFE5CD))
                                 .padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
                             Text(
-                                if (isUsed) "Used" else "Unused",
-                                color = if (isUsed) Color.White else TextPrimary,
+                                if (label.isUsed) "Used" else "Unused",
+                                color = if (label.isUsed) Color.White else TextPrimary,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 10.sp
                             )
                         }
                     }
-                    if (i < filtered.size - 1) {
-                        HorizontalDivider(color = Border.copy(alpha = 0.2f))
-                    }
+                    if (i < visible.lastIndex) HorizontalDivider(color = Border.copy(alpha = 0.2f))
+                }
+
+                if (visible.isEmpty()) {
+                    Text("No labels found", color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(16.dp))
                 }
             }
+        }
+
+        if (canShowMore) {
+            Text(
+                "Show more unused codes",
+                color = TextPrimary,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .clickable { unusedShown += 20 }
+                    .padding(8.dp)
+            )
         }
 
         Text("Used labels can be reprinted if a label is damaged or unreadable.", color = TextMuted, fontSize = 12.sp)
 
         Button(
             onClick = {},
+            enabled = selectedCount > 0,
             modifier = Modifier.fillMaxWidth().height(52.dp),
             shape = CircleShape,
             colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color.White)
         ) {
             Text("EXPORT TO PDF ($selectedCount)", fontWeight = FontWeight.Bold, fontSize = 14.sp, letterSpacing = 1.sp)
+        }
+    }
+}
+
+@Composable
+private fun StatCard(value: String, label: String, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(20.dp),
+        color = SurfaceColor,
+        border = BorderStroke(1.dp, TextPrimary.copy(alpha = 0.4f))
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(value, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = TextPrimary, maxLines = 1)
+            Text(label, fontSize = 12.sp, color = TextMuted)
         }
     }
 }
@@ -1017,7 +896,7 @@ fun ExportReportsScreen(
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 12.dp)
-            .padding(bottom = 32.dp),
+            .padding(bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         BackTopBar(onBack = onBack)
@@ -1165,7 +1044,7 @@ fun ManageLocationsScreen(
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 12.dp)
-            .padding(bottom = 32.dp),
+            .padding(bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         BackTopBar(onBack = onBack)
@@ -1265,7 +1144,7 @@ fun AboutUsScreen(
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 12.dp)
-            .padding(bottom = 32.dp),
+            .padding(bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         BackTopBar(onBack = onBack)
@@ -1404,7 +1283,7 @@ fun PrivacyPolicyScreen(
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 12.dp)
-            .padding(bottom = 32.dp),
+            .padding(bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         BackTopBar(onBack = onBack)
@@ -1483,7 +1362,7 @@ fun HelpCenterScreen(
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 12.dp)
-            .padding(bottom = 32.dp),
+            .padding(bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         BackTopBar(onBack = onBack)

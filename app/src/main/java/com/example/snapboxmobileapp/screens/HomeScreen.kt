@@ -149,9 +149,13 @@ fun HomeScreen(
             .fillMaxSize()
             .background(Bg)
             .verticalScroll(rememberScrollState())
-            .padding(contentPadding)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(
+                start = 16.dp,
+                end = 16.dp,
+                top = contentPadding.calculateTopPadding() + 16.dp,
+                bottom = contentPadding.calculateBottomPadding() + 16.dp
+            ),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         HomeHeader(
             greeting = greeting,
@@ -167,7 +171,7 @@ fun HomeScreen(
                 onValueChange = onSearchQueryChange,
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(50),
                 placeholder = { Text("Search assets, IDs, custodians", color = TextMuted) },
                 leadingIcon = {
                     Icon(Icons.Default.Search, contentDescription = null, tint = TextMuted)
@@ -177,7 +181,7 @@ fun HomeScreen(
                     unfocusedTextColor = TextPrimary,
                     cursorColor = Accent,
                     focusedBorderColor = Accent,
-                    unfocusedBorderColor = Border.copy(alpha = 0.4f),
+                    unfocusedBorderColor = TextPrimary.copy(alpha = 0.4f),
                     focusedContainerColor = SurfaceColor,
                     unfocusedContainerColor = SurfaceColor
                 )
@@ -453,9 +457,9 @@ private fun HomeHeader(
 
 @Composable
 private fun SectionTitle(text: String) {
-    Text(
-        text = text.uppercase(),
-        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
+    CapsText(
+        text = text,
+        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
         color = TextMuted
     )
 }
