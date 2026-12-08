@@ -10,6 +10,9 @@ suspend fun populateSampleDataIfNeeded(db: AppDatabase) {
     val assetDao = db.assetDao()
     val assignmentDao = db.assignmentDao()
 
+    val now = System.currentTimeMillis()
+    val dayMs = 86_400_000L
+
     // 1. Categories
     val mediaId = categoryDao.upsert(CategoryEntity(name = "Media", description = "Media & Projection equipment"))
     val musicId = categoryDao.upsert(CategoryEntity(name = "Music", description = "Instruments & Audio gear"))
@@ -22,21 +25,30 @@ suspend fun populateSampleDataIfNeeded(db: AppDatabase) {
     val h4 = holderDao.upsert(HolderEntity(firstName = "Anna", lastName = "Reyes", email = "annareyes@gmail.com", ministry = "Youth Ministry", contactNumber = "0927 300 8891"))
     val h5 = holderDao.upsert(HolderEntity(firstName = "Grace", lastName = "Villanueva", email = "gvillanueva@gmail.com", ministry = "Admin Office", contactNumber = "0916 202 3345"))
 
-    // 3. Assets
-    val a1 = assetDao.upsert(AssetEntity(name = "Projector", labelCode = "SAM-00123", unitNumber = "00123", categoryId = mediaId, model = "Epson Pro EX9210", status = AssetStatus.CHECKED_OUT, location = "Media Room"))
-    val a2 = assetDao.upsert(AssetEntity(name = "Wireless Mic", labelCode = "SAM-00124", unitNumber = "00124", categoryId = musicId, model = "Shure SLX24/SM58", status = AssetStatus.CHECKED_OUT, location = "Stage"))
+    // 3. Assets for Flora (h1)
+    val a1 = assetDao.upsert(AssetEntity(name = "Samsung A53", labelCode = "SAM-00012", unitNumber = "00012", categoryId = mediaId, model = "Samsung Galaxy A53", status = AssetStatus.CHECKED_OUT, location = "Media Room"))
+    val a2 = assetDao.upsert(AssetEntity(name = "Tripod", labelCode = "SAM-00019", unitNumber = "00019", categoryId = mediaId, model = "Heavy Duty Tripod", status = AssetStatus.CHECKED_OUT, location = "Media Room"))
+
+    // Past assets for Flora (h1)
+    val aPast1 = assetDao.upsert(AssetEntity(name = "Wireless Mic Set", labelCode = "SAM-00005", unitNumber = "00005", categoryId = musicId, model = "Shure Wireless Mic", status = AssetStatus.AVAILABLE, location = "Stage"))
+    val aPast2 = assetDao.upsert(AssetEntity(name = "Epson Projector", labelCode = "SAM-00003", unitNumber = "00003", categoryId = mediaId, model = "Epson EX9210", status = AssetStatus.AVAILABLE, location = "Media Room"))
+    val aPast3 = assetDao.upsert(AssetEntity(name = "Folding Chairs (set)", labelCode = "SAM-00001", unitNumber = "00001", categoryId = adminId, model = "Plastic Folding Chairs", status = AssetStatus.AVAILABLE, location = "Storage Room"))
+
+    // Other assets
     val a3 = assetDao.upsert(AssetEntity(name = "Stage Monitor", labelCode = "SAM-00125", unitNumber = "00125", categoryId = musicId, model = "JCB 12-inch Floor Wedge", status = AssetStatus.CHECKED_OUT, location = "Stage"))
     val a4 = assetDao.upsert(AssetEntity(name = "Guitar Amp", labelCode = "SAM-00126", unitNumber = "00126", categoryId = musicId, model = "Fender Mustang LT25", status = AssetStatus.CHECKED_OUT, location = "Band Room"))
-    val a5 = assetDao.upsert(AssetEntity(name = "Wireless Mic 2", labelCode = "SAM-00127", unitNumber = "00127", categoryId = musicId, model = "Sennheiser EW 100", status = AssetStatus.CHECKED_OUT, location = "Stage"))
-    val a6 = assetDao.upsert(AssetEntity(name = "Audio Mixer", labelCode = "SAM-00128", unitNumber = "00128", categoryId = musicId, model = "Yamaha MG10XU", status = AssetStatus.CHECKED_OUT, location = "Sound Booth"))
-    val a7 = assetDao.upsert(AssetEntity(name = "DSLR Camera", labelCode = "SAM-00129", unitNumber = "00129", categoryId = mediaId, model = "Canon EOS Rebel T7", status = AssetStatus.AVAILABLE, location = "Media Room"))
-    val a8 = assetDao.upsert(AssetEntity(name = "Lighting Rig", labelCode = "SAM-00130", unitNumber = "00130", categoryId = mediaId, model = "Chauvet DJ SlimPAR", status = AssetStatus.STORED, location = "Storage Room"))
 
-    // 4. Assignments for active checked-out assets
-    assignmentDao.insert(AssignmentEntity(assetId = a1, holderId = h1))
-    assignmentDao.insert(AssignmentEntity(assetId = a2, holderId = h1))
-    assignmentDao.insert(AssignmentEntity(assetId = a3, holderId = h2))
-    assignmentDao.insert(AssignmentEntity(assetId = a4, holderId = h3))
-    assignmentDao.insert(AssignmentEntity(assetId = a5, holderId = h3))
-    assignmentDao.insert(AssignmentEntity(assetId = a6, holderId = h3))
+    // 4. Assignments
+    // Flora's active holding items
+    assignmentDao.insert(AssignmentEntity(assetId = a1, holderId = h1, assignedAt = now - 5 * dayMs, dueDate = now + 7 * dayMs))
+    assignmentDao.insert(AssignmentEntity(assetId = a2, holderId = h1, assignedAt = now - 14 * dayMs, dueDate = now - 3 * dayMs))
+
+    // Flora's past returned items
+    assignmentDao.insert(AssignmentEntity(assetId = aPast1, holderId = h1, assignedAt = now - 40 * dayMs, returnedAt = now - 23 * dayMs, returnCondition = AssetCondition.GOOD))
+    assignmentDao.insert(AssignmentEntity(assetId = aPast2, holderId = h1, assignedAt = now - 75 * dayMs, returnedAt = now - 72 * dayMs, returnCondition = AssetCondition.GOOD))
+    assignmentDao.insert(AssignmentEntity(assetId = aPast3, holderId = h1, assignedAt = now - 95 * dayMs, returnedAt = now - 93 * dayMs, returnCondition = AssetCondition.FAIR))
+
+    // Other assignments
+    assignmentDao.insert(AssignmentEntity(assetId = a3, holderId = h2, assignedAt = now - 2 * dayMs))
+    assignmentDao.insert(AssignmentEntity(assetId = a4, holderId = h3, assignedAt = now - 10 * dayMs))
 }

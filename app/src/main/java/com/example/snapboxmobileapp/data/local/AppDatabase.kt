@@ -19,4 +19,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun assignmentDao(): AssignmentDao
     abstract fun holderDao(): HolderDao
     abstract fun categoryDao(): CategoryDao
+    abstract fun repairLogDao(): RepairLogDao
 }

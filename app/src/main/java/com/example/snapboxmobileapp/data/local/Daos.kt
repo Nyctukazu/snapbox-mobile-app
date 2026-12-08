@@ -25,6 +25,12 @@ interface AssetDao {
     @Query("SELECT * FROM assets WHERE isArchived = 0 ORDER BY unitNumber")
     fun observeAll(): Flow<List<AssetEntity>>
 
+    @Query("SELECT * FROM assets WHERE id = :id")
+    suspend fun getById(id: Long): AssetEntity?
+
+    @Query("SELECT * FROM assets WHERE id = :id")
+    fun observeById(id: Long): Flow<AssetEntity?>
+
     @Upsert suspend fun upsert(asset: AssetEntity): Long
 
     // Encode: link a scanned label to an asset
@@ -53,6 +59,28 @@ interface AssetDao {
 }
 
 
+data class ActiveAssignmentDetails(
+    val id: Long,
+    val assignedAt: Long,
+    val dueDate: Long?,
+    val note: String?,
+    val holderId: Long,
+    val firstName: String,
+    val lastName: String,
+    val ministry: String?,
+    val email: String?,
+    val contactNumber: String?
+)
+
+data class PastAssignmentItem(
+    val id: Long,
+    val assignedAt: Long,
+    val returnedAt: Long?,
+    val returnCondition: AssetCondition?,
+    val holderId: Long,
+    val holderName: String
+)
+
 @Dao
 interface AssignmentDao {
     @Insert suspend fun insert(a: AssignmentEntity): Long
@@ -60,9 +88,82 @@ interface AssignmentDao {
     @Query("SELECT * FROM assignments WHERE assetId = :assetId AND returnedAt IS NULL LIMIT 1")
     suspend fun openAssignmentFor(assetId: Long): AssignmentEntity?
 
+    @Query("""
+        SELECT s.id, s.assignedAt, s.dueDate, s.note,
+               h.id AS holderId, h.firstName, h.lastName, h.ministry, h.email, h.contactNumber
+        FROM assignments s
+        JOIN holders h ON h.id = s.holderId
+        WHERE s.assetId = :assetId AND s.returnedAt IS NULL
+        LIMIT 1
+    """)
+    suspend fun getActiveAssignmentDetails(assetId: Long): ActiveAssignmentDetails?
+
+    @Query("""
+        SELECT s.id, s.assignedAt, s.returnedAt, s.returnCondition, h.id AS holderId,
+               (h.firstName || ' ' || h.lastName) AS holderName
+        FROM assignments s
+        JOIN holders h ON h.id = s.holderId
+        WHERE s.assetId = :assetId AND s.returnedAt IS NOT NULL
+        ORDER BY s.returnedAt DESC
+    """)
+    fun observePastAssignments(assetId: Long): Flow<List<PastAssignmentItem>>
+
     @Query("""UPDATE assignments SET returnedAt = :time, returnCondition = :condition
               WHERE id = :id""")
     suspend fun close(id: Long, time: Long, condition: AssetCondition)
+
+    @Query("""
+        SELECT s.id AS assignmentId, a.id AS assetId, a.name AS assetName, a.labelCode,
+               s.assignedAt, s.dueDate, a.condition
+        FROM assignments s
+        JOIN assets a ON a.id = s.assetId
+        WHERE s.holderId = :holderId AND s.returnedAt IS NULL
+        ORDER BY s.assignedAt DESC
+    """)
+    fun observeHoldingAssetsForHolder(holderId: Long): Flow<List<CustodianHoldingItem>>
+
+    @Query("""
+        SELECT s.id AS assignmentId, a.id AS assetId, a.name AS assetName,
+               s.assignedAt, s.returnedAt, s.returnCondition
+        FROM assignments s
+        JOIN assets a ON a.id = s.assetId
+        WHERE s.holderId = :holderId AND s.returnedAt IS NOT NULL
+        ORDER BY s.returnedAt DESC
+    """)
+    fun observePastAssetsForHolder(holderId: Long): Flow<List<CustodianPastItem>>
+
+    @Query("""
+        SELECT COUNT(*) FROM assignments
+        WHERE holderId = :holderId AND returnedAt IS NOT NULL
+    """)
+    fun observeReturnedCountForHolder(holderId: Long): Flow<Int>
+}
+
+data class CustodianHoldingItem(
+    val assignmentId: Long,
+    val assetId: Long,
+    val assetName: String,
+    val labelCode: String?,
+    val assignedAt: Long,
+    val dueDate: Long?,
+    val condition: AssetCondition
+)
+
+data class CustodianPastItem(
+    val assignmentId: Long,
+    val assetId: Long,
+    val assetName: String,
+    val assignedAt: Long,
+    val returnedAt: Long?,
+    val returnCondition: AssetCondition?
+)
+
+@Dao
+interface RepairLogDao {
+    @Query("SELECT * FROM repair_logs WHERE assetId = :assetId ORDER BY reportedAt DESC")
+    fun observeRepairLogs(assetId: Long): Flow<List<RepairLogEntity>>
+
+    @Upsert suspend fun upsert(log: RepairLogEntity): Long
 }
 
 data class HolderListItem(
@@ -84,6 +185,12 @@ interface HolderDao {
         ORDER BY h.lastName, h.firstName
     """)
     fun observeHolders(): Flow<List<HolderListItem>>
+
+    @Query("SELECT * FROM holders WHERE id = :id")
+    fun observeById(id: Long): Flow<HolderEntity?>
+
+    @Query("SELECT * FROM holders WHERE id = :id")
+    suspend fun getById(id: Long): HolderEntity?
 
     @Upsert suspend fun upsert(holder: HolderEntity): Long
 

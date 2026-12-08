@@ -6,7 +6,6 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.example.snapboxmobileapp.R
 
@@ -19,40 +18,40 @@ val Inter = FontFamily(
 )
 
 val Typography = Typography(
-    // Header1: Inter Bold 24, spacing 50%
+    // Header1: Inter Bold 24, spacing 50% (12.sp)
     headlineLarge = TextStyle(
         fontFamily = Inter,
         fontWeight = FontWeight.Bold,
         fontSize = 24.sp,
-        letterSpacing = 0.5.em
+        letterSpacing = 12.sp
     ),
-    // Header2: Inter SemiBold 18, spacing 25%
+    // Header2: Inter SemiBold 18, spacing 25% (4.5.sp)
     headlineMedium = TextStyle(
         fontFamily = Inter,
         fontWeight = FontWeight.SemiBold,
         fontSize = 18.sp,
-        letterSpacing = 0.25.em
+        letterSpacing = 4.5.sp
     ),
-    // Header3: Inter SemiBold 14, spacing 10%
+    // Header3: Inter SemiBold 14, spacing 10% (1.4.sp)
     titleMedium = TextStyle(
         fontFamily = Inter,
         fontWeight = FontWeight.SemiBold,
         fontSize = 14.sp,
-        letterSpacing = 0.1.em
+        letterSpacing = 1.4.sp
     ),
-    // Paragraph: Inter Regular 12, spacing 0%
+    // Paragraph: Inter Regular 12, spacing 0% (0.sp)
     bodyMedium = TextStyle(
         fontFamily = Inter,
         fontWeight = FontWeight.Normal,
         fontSize = 12.sp,
-        letterSpacing = 0.em
+        letterSpacing = 0.sp
     ),
-    // Secondary: Inter Light Italic 8, spacing 0%
+    // Secondary: Inter Light Italic 8, spacing 0% (0.sp)
     bodySmall = TextStyle(
         fontFamily = Inter,
         fontWeight = FontWeight.Light,
         fontStyle = FontStyle.Italic,
         fontSize = 8.sp,
-        letterSpacing = 0.em
+        letterSpacing = 0.sp
     )
 )
