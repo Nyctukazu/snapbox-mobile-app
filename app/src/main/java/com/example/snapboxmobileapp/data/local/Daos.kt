@@ -120,6 +120,16 @@ interface AssignmentDao {
     suspend fun getActiveAssignmentDetails(assetId: Long): ActiveAssignmentDetails?
 
     @Query("""
+    SELECT s.id, s.assignedAt, s.dueDate, s.note,
+           h.id AS holderId, h.firstName, h.lastName, h.ministry, h.email, h.contactNumber
+    FROM assignments s
+    JOIN holders h ON h.id = s.holderId
+    WHERE s.assetId = :assetId AND s.returnedAt IS NULL
+    LIMIT 1
+    """)
+    fun observeActiveAssignmentDetails(assetId: Long): Flow<ActiveAssignmentDetails?>
+
+    @Query("""
         SELECT s.id, s.assignedAt, s.returnedAt, s.returnCondition, h.id AS holderId,
                (h.firstName || ' ' || h.lastName) AS holderName
         FROM assignments s

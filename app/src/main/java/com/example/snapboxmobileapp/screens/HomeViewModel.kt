@@ -61,14 +61,16 @@ data class NeedsAttentionItem(
     val badge2: String,
     val badge2Color: String,
     val id: String,
-    val location: String
+    val location: String,
+    val assetId: Long? = null
 )
 
 data class ActivityUser(
     val initials: String,
     val name: String,
     val email: String,
-    val details: String
+    val details: String,
+    val holderId: Long? = null
 )
 
 data class ActivityAsset(
@@ -78,7 +80,8 @@ data class ActivityAsset(
     val badge1Color: String,
     val badge2: String,
     val badge2Color: String,
-    val subtitle: String
+    val subtitle: String,
+    val assetId: Long? = null
 )
 
 data class RecentActivityItem(
@@ -226,7 +229,8 @@ class HomeViewModel(db: AppDatabase? = null) : ViewModel() {
                     badge2 = item.holderName ?: item.status.name.lowercase().replaceFirstChar { it.uppercase() },
                     badge2Color = if (item.holderName != null) "yellow" else "green",
                     id = item.labelCode ?: "AST-${item.id}",
-                    location = item.location ?: "Main Storage"
+                    location = item.location ?: "Main Storage",
+                    assetId = item.id
                 )
             }
 
@@ -249,7 +253,8 @@ class HomeViewModel(db: AppDatabase? = null) : ViewModel() {
                         }.uppercase(),
                         name = "${act.holderFirstName} ${act.holderLastName.orEmpty()}".trim(),
                         email = act.holderEmail ?: "",
-                        details = "${act.holderMinistry ?: "Custodian"} • ${act.assetLocation ?: "On site"}"
+                        details = "${act.holderMinistry ?: "Custodian"} • ${act.assetLocation ?: "On site"}",
+                        holderId = act.holderId
                     )
                 } else null
 
@@ -266,7 +271,8 @@ class HomeViewModel(db: AppDatabase? = null) : ViewModel() {
                             badge1Color = if (act.assetStatus == AssetStatus.CHECKED_OUT) "orange" else "green",
                             badge2 = act.assetCondition?.name?.lowercase()?.replaceFirstChar { it.uppercase() } ?: "Good",
                             badge2Color = "yellow",
-                            subtitle = "${act.assetLabelCode ?: "AST-${act.assetId}"} • ${act.assetLocation ?: "Storage"}"
+                            subtitle = "${act.assetLabelCode ?: "AST-${act.assetId}"} • ${act.assetLocation ?: "Storage"}",
+                            assetId = act.assetId
                         )
                     )
                 } else emptyList()

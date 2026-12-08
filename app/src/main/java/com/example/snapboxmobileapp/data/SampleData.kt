@@ -50,6 +50,14 @@ suspend fun populateSampleDataIfNeeded(db: AppDatabase) {
     val a3 = assetDao.upsert(AssetEntity(name = "Stage Monitor", labelCode = "SAM-00125", unitNumber = "00125", categoryId = musicId, model = "JCB 12-inch Floor Wedge", status = AssetStatus.CHECKED_OUT, location = "Stage"))
     val a4 = assetDao.upsert(AssetEntity(name = "Guitar Amp", labelCode = "SAM-00126", unitNumber = "00126", categoryId = musicId, model = "Fender Mustang LT25", status = AssetStatus.CHECKED_OUT, location = "Band Room"))
 
+    // Paolo's items (Ushering)
+    val a5 = assetDao.upsert(AssetEntity(name = "Walkie Talkie", labelCode = "SAM-00130", unitNumber = "00130", categoryId = adminId, model = "Motorola T82", status = AssetStatus.CHECKED_OUT, location = "Lobby"))
+    val a6 = assetDao.upsert(AssetEntity(name = "Offering Basket Set", labelCode = "SAM-00131", unitNumber = "00131", categoryId = adminId, model = "Wicker Basket x4", status = AssetStatus.CHECKED_OUT, location = "Lobby"))
+
+    // Newly encoded, not yet checked out
+    val a7 = assetDao.upsert(AssetEntity(name = "HDMI Cable", labelCode = "SAM-00140", unitNumber = "00140", categoryId = mediaId, model = "10m HDMI 2.0", status = AssetStatus.AVAILABLE, location = "Media Room"))
+    val a8 = assetDao.upsert(AssetEntity(name = "Microphone Stand", labelCode = "SAM-00141", unitNumber = "00141", categoryId = musicId, model = "Boom Mic Stand", status = AssetStatus.AVAILABLE, location = "Stage"))
+
     // 4. Assignments
     // Flora's active holding items
     assignmentDao.insert(AssignmentEntity(assetId = a1, holderId = h1, assignedAt = now - 5 * dayMs, dueDate = now + 7 * dayMs))
@@ -63,13 +71,9 @@ suspend fun populateSampleDataIfNeeded(db: AppDatabase) {
     // Other assignments
     assignmentDao.insert(AssignmentEntity(assetId = a3, holderId = h2, assignedAt = now - 2 * dayMs))
     assignmentDao.insert(AssignmentEntity(assetId = a4, holderId = h3, assignedAt = now - 10 * dayMs))
-    // 4. Assignments for active checked-out assets
-    assignmentDao.insert(AssignmentEntity(assetId = a1, holderId = h1))
-    assignmentDao.insert(AssignmentEntity(assetId = a2, holderId = h1))
-    assignmentDao.insert(AssignmentEntity(assetId = a3, holderId = h2))
-    assignmentDao.insert(AssignmentEntity(assetId = a4, holderId = h3))
-    assignmentDao.insert(AssignmentEntity(assetId = a5, holderId = h3))
-    assignmentDao.insert(AssignmentEntity(assetId = a6, holderId = h3))
+    assignmentDao.insert(AssignmentEntity(assetId = a5, holderId = h3, assignedAt = now - dayMs))
+    assignmentDao.insert(AssignmentEntity(assetId = a6, holderId = h3, assignedAt = now - dayMs))
+    
 
     // 5. Correlated Activity Logs (Today + recent days)
     // Today
@@ -91,4 +95,5 @@ suspend fun populateSampleDataIfNeeded(db: AppDatabase) {
     activityDao.insert(ActivityEntity(type = ActivityType.ADDED_CUSTODIAN, title = "ADDED A NEW CUSTODIAN", holderId = h2, occurredAt = dayAtTime(-2, 8, 45)))
     activityDao.insert(ActivityEntity(type = ActivityType.ADDED_CUSTODIAN, title = "ADDED A NEW CUSTODIAN", holderId = h4, occurredAt = dayAtTime(-2, 11, 5)))
     activityDao.insert(ActivityEntity(type = ActivityType.ADDED_CUSTODIAN, title = "ADDED A NEW CUSTODIAN", holderId = h5, occurredAt = dayAtTime(-2, 15, 40)))
+
 }

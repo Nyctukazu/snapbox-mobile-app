@@ -14,7 +14,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         RepairLogEntity::class,
         ActivityEntity::class
     ],
-    version = 1,
+    version = 4,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -36,6 +36,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun holderDao(): HolderDao
     abstract fun categoryDao(): CategoryDao
     abstract fun activityDao(): ActivityDao
-    abstract fun repairDao(): RepairDao
     abstract fun repairLogDao(): RepairLogDao
 }

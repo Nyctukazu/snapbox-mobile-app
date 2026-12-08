@@ -16,24 +16,28 @@ import com.example.snapboxmobileapp.screens.AssetDetailScreen
 import com.example.snapboxmobileapp.screens.AssetDetailViewModel
 import com.example.snapboxmobileapp.screens.ActivitiesScreen
 import com.example.snapboxmobileapp.screens.ActivitiesViewModel
-import com.example.snapboxmobileapp.screens.AssetDetailScreen
-import com.example.snapboxmobileapp.screens.AssetDetailViewModel
 import com.example.snapboxmobileapp.screens.CustodianDetailScreen
 import com.example.snapboxmobileapp.screens.CustodianDetailViewModel
 import com.example.snapboxmobileapp.screens.CustodianScreen
 import com.example.snapboxmobileapp.screens.CustodianViewModel
-import com.example.snapboxmobileapp.screens.CustodianDetailScreen
-import com.example.snapboxmobileapp.screens.CustodianDetailViewModel
 import com.example.snapboxmobileapp.screens.HomeScreen
 import com.example.snapboxmobileapp.screens.HomeViewModel
 import com.example.snapboxmobileapp.screens.InventoryScreen
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import com.example.snapboxmobileapp.screens.InventoryViewModel
 import com.example.snapboxmobileapp.screens.MenuScreen
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.example.snapboxmobileapp.data.local.AssetStatus
+import androidx.compose.runtime.collectAsState
 
 private const val CUSTODIAN_ROUTE = "custodian"
 private const val CUSTODIAN_DETAIL_ROUTE = "custodian_detail/{holderId}"
 private const val ASSET_DETAIL_ROUTE = "asset_detail/{assetId}"
+
 
 @Composable
 fun AppNavHost(
@@ -42,6 +46,7 @@ fun AppNavHost(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier
 ) {
+    var pendingFilter by remember { mutableStateOf<AssetStatus?>(null) }
     fun navigateTab(route: String) {
         navController.navigate(route) {
             popUpTo(navController.graph.findStartDestination().id) {
@@ -58,15 +63,23 @@ fun AppNavHost(
         modifier = modifier
     ) {
         composable(Route.Home.path) {
-            val vm: HomeViewModel = viewModel(
+            val vm : HomeViewModel = viewModel(
                 factory = viewModelFactory { initializer { HomeViewModel(db) } }
             )
+            val uiState by vm.uiState.collectAsState()
+
             HomeScreen(
-                homeViewModel = vm,
-                onNavigateToInventory = { navigateTab(Route.Inventory.path) },
+                uiState = uiState,
+                onToggleSearch = { vm.toggleSearch() },
+                onSearchQueryChange = { query -> vm.setSearchQuery(query) },
+                onSelectActivityTab = { tab -> vm.selectActivityTab(tab) },
+                onNavigateToInventory = { status ->
+                    pendingFilter = status
+                    navigateTab(Route.Inventory.path)
+                },
                 onNavigateToActivities = { navigateTab(Route.Activities.path) },
-                onAssetClick = { assetId -> navController.navigate("asset_detail/$assetId") },
-                onCustodianClick = { holderId -> navController.navigate("custodian_detail/$holderId") },
+                onAssetClick = { id -> navController.navigate("asset_detail/$id") },
+                onCustodianClick = { id -> navController.navigate("custodian_detail/$id") },
                 contentPadding = contentPadding
             )
         }
@@ -75,6 +88,14 @@ fun AppNavHost(
             val vm: InventoryViewModel = viewModel(
                 factory = viewModelFactory { initializer { InventoryViewModel(db.assetDao()) } }
             )
+
+            LaunchedEffect(pendingFilter) {
+                pendingFilter?.let {
+                    vm.setFilter(it)   // assuming InventoryViewModel has this
+                    pendingFilter = null
+                }
+            }
+
             InventoryScreen(
                 viewModel = vm,
                 onOpenCustodians = { navController.navigate(CUSTODIAN_ROUTE) },
@@ -89,8 +110,8 @@ fun AppNavHost(
             )
             ActivitiesScreen(
                 viewModel = vm,
-                onAssetClick = { navigateTab(Route.Inventory.path) },
-                onCustodianClick = { navController.navigate(CUSTODIAN_ROUTE) },
+                onAssetClick = { id -> navController.navigate("asset_detail/$id") },
+                onCustodianClick = { id -> navController.navigate("custodian_detail/$id") },
                 contentPadding = contentPadding
             )
         }
@@ -113,11 +134,21 @@ fun AppNavHost(
             val assetId = entry.arguments?.getLong("assetId") ?: return@composable
             val assetVm: AssetDetailViewModel = viewModel(
                 key = "asset-detail-$assetId",
-                factory = viewModelFactory { initializer { AssetDetailViewModel(assetId, db) } }
+                factory = viewModelFactory {
+                    initializer {
+                        AssetDetailViewModel(
+                            assetId,
+                            db.assetDao(),
+                            assignmentDao = db.assignmentDao(),
+                            repairLogDao = db.repairLogDao()
+                        )
+                    }
+                }
             )
             AssetDetailScreen(
                 viewModel = assetVm,
                 onBack = { navController.popBackStack() },
+                onCustodianClick = { id -> navController.navigate("custodian_detail/$id") },
                 contentPadding = contentPadding
             )
         }

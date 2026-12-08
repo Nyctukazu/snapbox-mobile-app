@@ -26,17 +26,10 @@ class AssetDetailViewModel(
 
     private val selectedTab = MutableStateFlow(AssetDetailTab.CUSTODY)
     private val isEditing = MutableStateFlow(false)
-    private val activeAssignment = MutableStateFlow<ActiveAssignmentDetails?>(null)
-
-    init {
-        viewModelScope.launch {
-            activeAssignment.value = assignmentDao.getActiveAssignmentDetails(assetId)
-        }
-    }
 
     val uiState: StateFlow<AssetDetailUiState> = combine(
         assetDao.observeById(assetId),
-        activeAssignment,
+        assignmentDao.observeActiveAssignmentDetails(assetId),
         assignmentDao.observePastAssignments(assetId),
         repairLogDao.observeRepairLogs(assetId),
         selectedTab

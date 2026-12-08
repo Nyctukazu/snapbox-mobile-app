@@ -107,9 +107,21 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.snapboxmobileapp.ui.theme.SnapBoxTheme
+import androidx.compose.material.icons.automirrored.outlined.ExitToApp
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.Support
+import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material.icons.automirrored.outlined.Assignment
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.ArrowCircleUp
+import androidx.compose.material.icons.outlined.DisabledByDefault
+import androidx.compose.material.icons.outlined.EventBusy
+import androidx.compose.material.icons.outlined.GppMaybe
 
 data class MenuItemData(
     val title: String,
+    val subtitle: String,
     val icon: ImageVector,
     val onClick: () -> Unit
 )
@@ -117,7 +129,8 @@ data class MenuItemData(
 data class NotificationToggleItem(
     val key: String,
     val title: String,
-    val subtitle: String
+    val subtitle: String,
+    val icon: ImageVector
 )
 
 data class UserProfile(
@@ -140,13 +153,7 @@ data class UserProfile(
 @Composable
 fun MenuScreen() {
     var currentScreen by remember { mutableStateOf("main_menu") }
-    var userProfile by remember { mutableStateOf(UserProfile()) }
 
-    LaunchedEffect(Unit) {
-        currentScreen = "main_menu"
-    }
-
-    // Default switch states matching your design
     val notificationSettings = remember {
         mutableStateMapOf(
             "checked_out" to true,
@@ -154,10 +161,6 @@ fun MenuScreen() {
             "unusable_assets" to true,
             "audit_due" to false,
             "not_verified" to true,
-            "role_changes" to false,
-            "login_another_device" to true,
-            "admin_mode_entered" to true,
-            "sync_offline" to false,
             "app_updates" to true
         )
     }
@@ -166,64 +169,38 @@ fun MenuScreen() {
         modifier = Modifier.fillMaxSize(),
         containerColor = Color(0xFFF6D5B8)
     ) { innerPadding ->
+        val pad = Modifier.padding(innerPadding)
+        val goBack = { currentScreen = "main_menu" }
+
         when (currentScreen) {
-            "main_menu" -> {
-                MainMenuScreen(
-                    profile = userProfile,
-                    onNavigateToManageProfile = { currentScreen = "manage_profile" },
-                    onNavigateToSecurity = { currentScreen = "security" },
-                    onNavigateToNotifications = { currentScreen = "notifications" },
-                    onNavigateToManageLabels = { currentScreen = "manage_labels" },
-                    onNavigateToExportReports = { currentScreen = "export_reports" },
-                    onNavigateToManageLocations = { currentScreen = "manage_locations" },
-                    onNavigateToAboutUs = { currentScreen = "about_us" },
-                    onNavigateToPrivacyPolicy = { currentScreen = "privacy_policy" },
-                    onNavigateToHelpCenter = { currentScreen = "help_center" },
-                    modifier = Modifier.padding(innerPadding)
-                )
-            }
-            "manage_profile" -> {
-                ManageProfileScreen(
-                    profile = userProfile,
-                    onBack = { currentScreen = "main_menu" },
-                    onSave = { updatedProfile ->
-                        userProfile = updatedProfile
-                        currentScreen = "main_menu"
-                    },
-                    modifier = Modifier.padding(innerPadding)
-                )
-            }
-            "security" -> {
-                SecurityScreen(
-                    onBack = { currentScreen = "main_menu" },
-                    modifier = Modifier.padding(innerPadding)
-                )
-            }
-            "notifications" -> {
-                NotificationsScreen(
-                    settings = notificationSettings,
-                    onToggle = { key, isChecked ->
-                        notificationSettings[key] = isChecked
-                    },
-                    onBack = { currentScreen = "main_menu" },
-                    modifier = Modifier.padding(innerPadding)
-                )
-            }
-            "manage_labels" -> ManageLabelsScreen(onBack = { currentScreen = "main_menu" }, modifier = Modifier.padding(innerPadding))
-            "export_reports" -> ExportReportsScreen(onBack = { currentScreen = "main_menu" }, modifier = Modifier.padding(innerPadding))
-            "manage_locations" -> ManageLocationsScreen(onBack = { currentScreen = "main_menu" }, modifier = Modifier.padding(innerPadding))
-            "about_us" -> AboutUsScreen(onBack = { currentScreen = "main_menu" }, modifier = Modifier.padding(innerPadding))
-            "privacy_policy" -> PrivacyPolicyScreen(onBack = { currentScreen = "main_menu" }, modifier = Modifier.padding(innerPadding))
-            "help_center" -> HelpCenterScreen(onBack = { currentScreen = "main_menu" }, modifier = Modifier.padding(innerPadding))
+            "main_menu" -> MainMenuScreen(
+                onNavigateToNotifications = { currentScreen = "notifications" },
+                onNavigateToManageLabels = { currentScreen = "manage_labels" },
+                onNavigateToExportReports = { currentScreen = "export_reports" },
+                onNavigateToManageLocations = { currentScreen = "manage_locations" },
+                onNavigateToAboutUs = { currentScreen = "about_us" },
+                onNavigateToPrivacyPolicy = { currentScreen = "privacy_policy" },
+                onNavigateToHelpCenter = { currentScreen = "help_center" },
+                modifier = pad
+            )
+            "notifications" -> NotificationsScreen(
+                settings = notificationSettings,
+                onToggle = { key, checked -> notificationSettings[key] = checked },
+                onBack = goBack,
+                modifier = pad
+            )
+            "manage_labels" -> ManageLabelsScreen(onBack = goBack, modifier = pad)
+            "export_reports" -> ExportReportsScreen(onBack = goBack, modifier = pad)
+            "manage_locations" -> ManageLocationsScreen(onBack = goBack, modifier = pad)
+            "about_us" -> AboutUsScreen(onBack = goBack, modifier = pad)
+            "privacy_policy" -> PrivacyPolicyScreen(onBack = goBack, modifier = pad)
+            "help_center" -> HelpCenterScreen(onBack = goBack, modifier = pad)
         }
     }
 }
 
 @Composable
 fun MainMenuScreen(
-    profile: UserProfile,
-    onNavigateToManageProfile: () -> Unit,
-    onNavigateToSecurity: () -> Unit,
     onNavigateToNotifications: () -> Unit,
     onNavigateToManageLabels: () -> Unit,
     onNavigateToExportReports: () -> Unit,
@@ -233,28 +210,49 @@ fun MainMenuScreen(
     onNavigateToHelpCenter: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val accountItems = listOf(
-        MenuItemData("Manage Profile", Icons.Outlined.Person) { onNavigateToManageProfile() },
-        MenuItemData("Password & Security", Icons.Outlined.Lock) { onNavigateToSecurity() },
-        MenuItemData("Notifications", Icons.Outlined.Notifications) { onNavigateToNotifications() }
+    val notificationItems = listOf(
+        MenuItemData(
+            "Notifications",
+            "Choose which alerts and reminders you receive",
+            Icons.Outlined.Notifications
+        ) { onNavigateToNotifications() }
     )
 
     val workToolsItems = listOf(
-        MenuItemData("Manage Labels", Icons.Outlined.EditNote) { onNavigateToManageLabels() },
-        MenuItemData("Export Reports", Icons.Outlined.Description) { onNavigateToExportReports() },
-        MenuItemData("Manage Locations", Icons.Outlined.Folder) { onNavigateToManageLocations() }
+        MenuItemData(
+            "Manage Labels",
+            "Browse, filter and export QR labels as a printable PDF",
+            Icons.Outlined.EditNote
+        ) { onNavigateToManageLabels() },
+        MenuItemData(
+            "Export Reports",
+            "Download dashboard data or asset information as Excel",
+            Icons.AutoMirrored.Outlined.ExitToApp
+        ) { onNavigateToExportReports() },
+        MenuItemData(
+            "Manage Locations",
+            "Add, rename or delete rooms like Yadah Room or Storage Room 1",
+            Icons.Outlined.LocationOn
+        ) { onNavigateToManageLocations() }
     )
 
     val supportItems = listOf(
-        MenuItemData("About Us", Icons.AutoMirrored.Outlined.ListAlt) { onNavigateToAboutUs() },
-        MenuItemData("Privacy Policy", Icons.AutoMirrored.Outlined.HelpOutline) { onNavigateToPrivacyPolicy() },
-        MenuItemData("Help Center", Icons.AutoMirrored.Outlined.HelpOutline) { onNavigateToHelpCenter() }
+        MenuItemData(
+            "About Us",
+            "Learn what SnapBox does and how to contact us",
+            Icons.AutoMirrored.Outlined.ListAlt
+        ) { onNavigateToAboutUs() },
+        MenuItemData(
+            "Privacy Policy",
+            "See what we collect and how your data is used",
+            Icons.Outlined.VerifiedUser
+        ) { onNavigateToPrivacyPolicy() },
+        MenuItemData(
+            "Help Center",
+            "Find answers or contact support",
+            Icons.Outlined.Support
+        ) { onNavigateToHelpCenter() }
     )
-
-    val context = LocalContext.current
-    val onItemClicked: (String) -> Unit = { title ->
-        Toast.makeText(context, "Clicked: $title", Toast.LENGTH_SHORT).show()
-    }
 
     Column(
         modifier = modifier
@@ -262,30 +260,28 @@ fun MainMenuScreen(
             .verticalScroll(rememberScrollState())
             .padding(bottom = 32.dp)
     ) {
-        Header(profile = profile)
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        MenuSection(title = "ACCOUNT", items = accountItems)
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        MenuSection(title = "WORK TOOLS", items = workToolsItems)
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        MenuSection(title = "SUPPORT", items = supportItems)
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        AdminSection(
-            onAdminModeClick = { onItemClicked("Enter Admin Mode") }
+        Text(
+            text = "MAIN MENU",
+            color = Color(0xFF2B3044),
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 6.sp,
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
         )
 
-        Spacer(modifier = Modifier.height(28.dp))
+        MenuSection(title = "NOTIFICATIONS", items = notificationItems)
+        Spacer(Modifier.height(20.dp))
+        MenuSection(title = "WORK TOOLS", items = workToolsItems)
+        Spacer(Modifier.height(20.dp))
+        MenuSection(title = "SUPPORT", items = supportItems)
 
-        SignOutFooter(
-            onSignOutClick = { onItemClicked("Sign Out") }
+        Spacer(Modifier.height(20.dp))
+        Text(
+            text = "Version 1.0.0",
+            color = Color(0xFF5D606E),
+            fontSize = 13.sp,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center
         )
     }
 }
@@ -430,6 +426,7 @@ fun MenuSection(
                 items.forEachIndexed { index, item ->
                     MenuRowItem(
                         title = item.title,
+                        subtitle = item.subtitle,
                         icon = item.icon,
                         onClick = item.onClick
                     )
@@ -449,6 +446,7 @@ fun MenuSection(
 @Composable
 fun MenuRowItem(
     title: String,
+    subtitle: String,
     icon: ImageVector,
     onClick: () -> Unit
 ) {
@@ -456,689 +454,40 @@ fun MenuRowItem(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            .padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = title,
+            contentDescription = null,
             tint = Color(0xFF2B3044),
             modifier = Modifier.size(24.dp)
         )
 
-        Spacer(modifier = Modifier.width(16.dp))
+        Spacer(Modifier.width(16.dp))
 
-        Text(
-            text = title,
-            color = Color(0xFF2B3044),
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.weight(1f)
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                color = Color(0xFF2B3044),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                color = Color(0xFF6B6E7B),
+                fontSize = 11.sp,
+                fontStyle = FontStyle.Italic,
+                lineHeight = 14.sp
+            )
+        }
 
         Icon(
             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
             contentDescription = null,
             tint = Color(0xFF2B3044),
             modifier = Modifier.size(24.dp)
-        )
-    }
-}
-
-@Composable
-fun AdminSection(
-    onAdminModeClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp)
-    ) {
-        Text(
-            text = "ADMIN-ONLY SECTION",
-            color = Color(0xFF5D606E),
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.5.sp,
-            modifier = Modifier.padding(bottom = 8.dp)
-        )
-
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            color = Color(0xFF2B3044)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onAdminModeClick)
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
-                    contentDescription = "Enter Admin Mode",
-                    tint = Color.White,
-                    modifier = Modifier.size(24.dp)
-                )
-
-                Spacer(modifier = Modifier.width(16.dp))
-
-                Text(
-                    text = "Enter Admin Mode",
-                    color = Color.White,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.weight(1f)
-                )
-
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = Color(0xFFFF8500),
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun SignOutFooter(
-    onSignOutClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Button(
-            onClick = onSignOutClick,
-            shape = RoundedCornerShape(50),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFFFF8500),
-                contentColor = Color.White
-            ),
-            elevation = ButtonDefaults.buttonElevation(
-                defaultElevation = 4.dp,
-                pressedElevation = 2.dp
-            ),
-            modifier = Modifier
-                .width(220.dp)
-                .height(52.dp)
-        ) {
-            Text(
-                text = "SIGN OUT",
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 2.sp
-            )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            text = "Version 1.0.0",
-            color = Color(0xFF5D606E),
-            fontSize = 13.sp
-        )
-    }
-}
-
-// ==========================================
-// MANAGE PROFILE SCREEN
-// ==========================================
-
-@Composable
-fun ManageProfileScreen(
-    profile: UserProfile,
-    onBack: () -> Unit,
-    onSave: (UserProfile) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val context = LocalContext.current
-
-    BackHandler { onBack() }
-
-    var fullName by remember { mutableStateOf(profile.fullName) }
-    var email by remember { mutableStateOf(profile.email) }
-    var mobileNumber by remember { mutableStateOf(profile.mobileNumber) }
-    var position by remember { mutableStateOf(profile.position) }
-    var positionDropdownExpanded by remember { mutableStateOf(false) }
-
-    val positions = listOf(
-        "IT Support",
-        "Inventory Manager",
-        "Assignment Officer",
-        "System Administrator",
-        "Media & Production"
-    )
-
-    val currentInitials = remember(fullName) {
-        val parts = fullName.trim().split("\\s+".toRegex()).filter { it.isNotEmpty() }
-        when {
-            parts.size >= 2 -> "${parts.first().first()}${parts.last().first()}".uppercase()
-            parts.size == 1 -> parts.first().take(2).uppercase()
-            else -> "LC"
-        }
-    }
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 12.dp)
-            .padding(bottom = 32.dp)
-    ) {
-        BackTopBar(onBack = onBack)
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        Text(
-            text = "MANAGE\nPROFILE",
-            color = Color(0xFF2B3044),
-            fontSize = 26.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 6.sp,
-            lineHeight = 34.sp
-        )
-
-        Spacer(modifier = Modifier.height(22.dp))
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier.size(78.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(72.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFFFBF6F3))
-                        .border(2.dp, Color(0xFFFF8500), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = currentInitials,
-                        color = Color(0xFF2B3044),
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .size(26.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFFFF8500))
-                        .clickable {
-                            Toast.makeText(context, "Change photo clicked", Toast.LENGTH_SHORT).show()
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.CameraAlt,
-                        contentDescription = "Camera",
-                        tint = Color(0xFF2B3044),
-                        modifier = Modifier.size(15.dp)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Column {
-                Text(
-                    text = "PROFILE PHOTO",
-                    color = Color(0xFF4A4D5C),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.5.sp
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = {
-                            Toast.makeText(context, "Change photo clicked", Toast.LENGTH_SHORT).show()
-                        },
-                        shape = RoundedCornerShape(50),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFFFBF6F3),
-                            contentColor = Color(0xFF2B3044)
-                        ),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
-                    ) {
-                        Text(
-                            text = "Change photo",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-
-                    OutlinedButton(
-                        onClick = {
-                            Toast.makeText(context, "Photo removed", Toast.LENGTH_SHORT).show()
-                        },
-                        shape = RoundedCornerShape(50),
-                        border = BorderStroke(1.dp, Color(0xFF2B3044)),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = Color(0xFF2B3044)
-                        ),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
-                    ) {
-                        Text(
-                            text = "Remove",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(22.dp))
-
-        ProfileTextField(
-            label = "Full name",
-            value = fullName,
-            onValueChange = { fullName = it },
-            placeholder = "Enter your full name"
-        )
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        ProfileTextField(
-            label = "Email",
-            value = email,
-            onValueChange = { email = it },
-            placeholder = "Enter your email",
-            keyboardType = KeyboardType.Email
-        )
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        ProfileTextField(
-            label = "Mobile number (optional)",
-            value = mobileNumber,
-            onValueChange = { mobileNumber = it },
-            placeholder = "+63 9XX XXX XXXX",
-            keyboardType = KeyboardType.Phone
-        )
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        Text(
-            text = "Position or ministry",
-            color = Color(0xFF2B3044),
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 6.dp)
-        )
-
-        Box {
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { positionDropdownExpanded = true },
-                shape = RoundedCornerShape(50),
-                color = Color(0xFFFBF6F3),
-                border = BorderStroke(1.dp, Color(0xFF2B3044).copy(alpha = 0.6f))
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 15.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = position,
-                        color = Color(0xFF3E4254),
-                        fontSize = 15.sp,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Icon(
-                        imageVector = Icons.Rounded.KeyboardArrowDown,
-                        contentDescription = "Select Position",
-                        tint = Color(0xFF2B3044)
-                    )
-                }
-            }
-
-            DropdownMenu(
-                expanded = positionDropdownExpanded,
-                onDismissRequest = { positionDropdownExpanded = false },
-                modifier = Modifier.background(Color(0xFFFBF6F3))
-            ) {
-                positions.forEach { item ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = item,
-                                color = Color(0xFF2B3044),
-                                fontSize = 14.sp
-                            )
-                        },
-                        onClick = {
-                            position = item
-                            positionDropdownExpanded = false
-                        }
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            color = Color(0xFFFBF6F3)
-        ) {
-            Column(
-                modifier = Modifier.padding(18.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Outlined.Lock,
-                        contentDescription = "Locked",
-                        tint = Color(0xFF2B3044),
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Managed by an administrator",
-                        color = Color(0xFF2B3044),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Text(
-                    text = "Roles",
-                    color = Color(0xFF4A4D5C),
-                    fontSize = 13.sp
-                )
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    AdminRoleChip("Viewer")
-                    AdminRoleChip("Encoder")
-                    AdminRoleChip("Assignment Officer")
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "Status",
-                        color = Color(0xFF4A4D5C),
-                        fontSize = 13.sp
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(Color(0xFF6BBF2A))
-                            .padding(horizontal = 12.dp, vertical = 4.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Rounded.Check,
-                                contentDescription = "Active",
-                                tint = Color(0xFF1F3A0D),
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "Active",
-                                color = Color(0xFF1F3A0D),
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(22.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            OutlinedButton(
-                onClick = { onBack() },
-                shape = RoundedCornerShape(50),
-                border = BorderStroke(1.dp, Color(0xFF2B3044)),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = Color(0xFF2B3044)
-                ),
-                modifier = Modifier
-                    .weight(0.38f)
-                    .height(50.dp)
-            ) {
-                Text(
-                    text = "Cancel",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            Button(
-                onClick = {
-                    Toast.makeText(context, "Profile saved!", Toast.LENGTH_SHORT).show()
-                    onSave(
-                        profile.copy(
-                            fullName = fullName,
-                            email = email,
-                            mobileNumber = mobileNumber,
-                            position = position
-                        )
-                    )
-                },
-                shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFFFF8500),
-                    contentColor = Color.White
-                ),
-                modifier = Modifier
-                    .weight(0.62f)
-                    .height(50.dp)
-            ) {
-                Text(
-                    text = "Save changes",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun ProfileTextField(
-    label: String,
-    value: String,
-    onValueChange: (String) -> Unit,
-    placeholder: String,
-    keyboardType: KeyboardType = KeyboardType.Text
-) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = label,
-            color = Color(0xFF2B3044),
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 6.dp)
-        )
-
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            singleLine = true,
-            placeholder = {
-                Text(
-                    text = placeholder,
-                    color = Color(0xFF7B7E8C),
-                    fontSize = 15.sp
-                )
-            },
-            textStyle = TextStyle(
-                color = Color(0xFF3E4254),
-                fontSize = 15.sp
-            ),
-            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-            shape = RoundedCornerShape(50),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = Color(0xFFFBF6F3),
-                unfocusedContainerColor = Color(0xFFFBF6F3),
-                focusedBorderColor = Color(0xFFFF8500),
-                unfocusedBorderColor = Color(0xFF2B3044).copy(alpha = 0.6f),
-                cursorColor = Color(0xFF2B3044)
-            ),
-            modifier = Modifier.fillMaxWidth()
-        )
-    }
-}
-
-@Composable
-fun AdminRoleChip(text: String) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(Color(0xFFF9C87C))
-            .padding(horizontal = 12.dp, vertical = 5.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = text,
-            color = Color(0xFF2B3044),
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1
-        )
-    }
-}
-
-// ==========================================
-// SECURITY SCREEN
-// ==========================================
-
-@Composable
-fun SecurityScreen(
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val context = LocalContext.current
-
-    BackHandler { onBack() }
-
-    val onSecurityItemClicked: (String) -> Unit = { title ->
-        Toast.makeText(context, "Clicked: $title", Toast.LENGTH_SHORT).show()
-    }
-
-    val securityControlItems = listOf(
-        MenuItemData("Active Sessions", Icons.Outlined.Person) { onSecurityItemClicked("Active Sessions") },
-        MenuItemData("Login Alerts", Icons.Outlined.Person) { onSecurityItemClicked("Login Alerts") },
-        MenuItemData("Recent Security Activity", Icons.Outlined.Person) { onSecurityItemClicked("Recent Security Activity") }
-    )
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(vertical = 12.dp)
-            .padding(bottom = 32.dp)
-    ) {
-        Box(modifier = Modifier.padding(horizontal = 24.dp)) {
-            BackTopBar(onBack = onBack)
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        Text(
-            text = "SECURITY",
-            color = Color(0xFF2B3044),
-            fontSize = 26.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 6.sp,
-            modifier = Modifier.padding(horizontal = 24.dp)
-        )
-
-        Spacer(modifier = Modifier.height(22.dp))
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-        ) {
-            Text(
-                text = "LOGIN AND RECOVERY",
-                color = Color(0xFF5D606E),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.5.sp,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
-
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(50),
-                color = Color(0xFFFBF6F3),
-                border = BorderStroke(1.dp, Color(0xFF2B3044).copy(alpha = 0.5f))
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onSecurityItemClicked("Change Password") }
-                        .padding(horizontal = 20.dp, vertical = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.LockReset,
-                        contentDescription = "Change Password",
-                        tint = Color(0xFF2B3044),
-                        modifier = Modifier.size(28.dp)
-                    )
-
-                    Spacer(modifier = Modifier.width(16.dp))
-
-                    Text(
-                        text = "Change Password",
-                        color = Color(0xFF2B3044),
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = Color(0xFF2B3044),
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(22.dp))
-
-        MenuSection(
-            title = "SECURITY CONTROLS",
-            items = securityControlItems
         )
     }
 }
@@ -1160,17 +509,20 @@ fun NotificationsScreen(
         NotificationToggleItem(
             key = "checked_out",
             title = "Assets checked out to you",
-            subtitle = "Receive notifications about the assets you hold"
+            subtitle = "Receive notifications about the assets you hold",
+            icon = Icons.AutoMirrored.Outlined.OpenInNew
         ),
         NotificationToggleItem(
             key = "return_due",
             title = "Return due or overdue",
-            subtitle = "Notify you when an asset is overdue"
+            subtitle = "Notify you when an asset is overdue",
+            icon = Icons.Outlined.EventBusy
         ),
         NotificationToggleItem(
             key = "unusable_assets",
             title = "Unusable assets",
-            subtitle = "Receive notifications of assets that needs attention or unusable"
+            subtitle = "Receive notifications of assets that needs attention or unusable",
+            icon = Icons.Outlined.DisabledByDefault
         )
     )
 
@@ -1178,43 +530,23 @@ fun NotificationsScreen(
         NotificationToggleItem(
             key = "audit_due",
             title = "Audit due",
-            subtitle = "Receive notifications about assets that are on due"
+            subtitle = "Receive notifications about assets that are on due",
+            icon = Icons.AutoMirrored.Outlined.Assignment
         ),
         NotificationToggleItem(
             key = "not_verified",
             title = "Not verified assets",
-            subtitle = "Receive notifications of assets that are not verified within 90 days"
-        )
-    )
-
-    val accountAndRolesItems = listOf(
-        NotificationToggleItem(
-            key = "role_changes",
-            title = "Role changes",
-            subtitle = "Receive notifications about changes in your roles"
-        ),
-        NotificationToggleItem(
-            key = "login_another_device",
-            title = "Login on another device",
-            subtitle = "Get notified when a new login is detected on another device"
-        ),
-        NotificationToggleItem(
-            key = "admin_mode_entered",
-            title = "Admin mode entered",
-            subtitle = "Get notified when you or someone entered admin mode using your account"
+            subtitle = "Receive notifications of assets that are not verified within 90 days",
+            icon = Icons.Outlined.GppMaybe
         )
     )
 
     val systemItems = listOf(
         NotificationToggleItem(
-            key = "sync_offline",
-            title = "Sync or offline reminders",
-            subtitle = "Receive offline notifications"
-        ),
-        NotificationToggleItem(
             key = "app_updates",
             title = "App Updates",
-            subtitle = "Get notified when a new updates is released"
+            subtitle = "Get notified when a new updates is released",
+            icon = Icons.Outlined.ArrowCircleUp
         )
     )
 
@@ -1225,57 +557,38 @@ fun NotificationsScreen(
             .padding(vertical = 12.dp)
             .padding(bottom = 32.dp)
     ) {
-        Box(modifier = Modifier.padding(horizontal = 24.dp)) {
-            BackTopBar(onBack = onBack)
+        // Back arrow + title on one row
+        Row(
+            modifier = Modifier.padding(horizontal = 24.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = "Back",
+                tint = Color(0xFF2B3044),
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .clickable { onBack() }
+            )
+            Spacer(Modifier.width(14.dp))
+            Text(
+                text = "NOTIFICATIONS",
+                color = Color(0xFF2B3044),
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 4.sp,
+                maxLines = 1
+            )
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(Modifier.height(20.dp))
 
-        Text(
-            text = "NOTIFICATIONS",
-            color = Color(0xFF2B3044),
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 5.sp,
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 24.dp)
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        NotificationSection(
-            title = "ASSETS",
-            items = assetsItems,
-            settings = settings,
-            onToggle = onToggle
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        NotificationSection(
-            title = "AUDIT",
-            items = auditItems,
-            settings = settings,
-            onToggle = onToggle
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        NotificationSection(
-            title = "ACCOUNT AND ROLES",
-            items = accountAndRolesItems,
-            settings = settings,
-            onToggle = onToggle
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        NotificationSection(
-            title = "SYSTEM",
-            items = systemItems,
-            settings = settings,
-            onToggle = onToggle
-        )
+        NotificationSection("ASSETS", assetsItems, settings, onToggle)
+        Spacer(Modifier.height(20.dp))
+        NotificationSection("AUDIT", auditItems, settings, onToggle)
+        Spacer(Modifier.height(20.dp))
+        NotificationSection("SYSTEM", systemItems, settings, onToggle)
     }
 }
 
@@ -1342,13 +655,13 @@ fun NotificationToggleRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
-            contentDescription = item.title,
+            imageVector = item.icon,
+            contentDescription = null,
             tint = Color(0xFF2B3044),
-            modifier = Modifier.size(28.dp)
+            modifier = Modifier.size(26.dp)
         )
 
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(Modifier.width(14.dp))
 
         Column(
             modifier = Modifier
@@ -1358,16 +671,16 @@ fun NotificationToggleRow(
             Text(
                 text = item.title,
                 color = Color(0xFF2B3044),
-                fontSize = 15.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Medium
             )
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(Modifier.height(2.dp))
             Text(
                 text = item.subtitle,
                 color = Color(0xFF6B6E7B),
-                fontSize = 11.sp,
+                fontSize = 10.sp,
                 fontStyle = FontStyle.Italic,
-                lineHeight = 14.sp
+                lineHeight = 13.sp
             )
         }
 
@@ -1376,8 +689,12 @@ fun NotificationToggleRow(
             color = Color(0xFF2B3044),
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(end = 8.dp)
+            modifier = Modifier
+                .width(30.dp)
+                .padding(end = 0.dp)
         )
+
+        Spacer(Modifier.width(8.dp))
 
         CustomNotificationSwitch(
             checked = checked,
