@@ -1,4 +1,4 @@
-package com.example.homepage
+package com.example.snapboxmobileapp.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -34,7 +34,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.homepage.ui.theme.HomePageTheme
+import com.example.snapboxmobileapp.ui.theme.SnapBoxTheme
 
 val ScreenBackground = Color(0xFFF7EBE1)
 val CardBackground = Color.White
@@ -1256,7 +1256,7 @@ fun AttentionItemCard(
 @Preview(showBackground = true)
 @Composable
 fun HomeScreenPreview() {
-    HomePageTheme {
+    SnapBoxTheme {
         HomeScreen()
     }
 }

@@ -1,11 +1,7 @@
-package com.example.menuscreen
+package com.example.snapboxmobileapp.screens
 
-import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
@@ -76,7 +72,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.menuscreen.ui.theme.MenuScreenTheme
+import com.example.snapboxmobileapp.ui.theme.SnapBoxTheme
 
 data class MenuItemData(
     val title: String,
@@ -107,74 +103,67 @@ data class UserProfile(
         }
 }
 
-class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContent {
-            MenuScreenTheme {
-                var currentScreen by remember { mutableStateOf("main_menu") }
-                var userProfile by remember { mutableStateOf(UserProfile()) }
+@Composable
+fun MenuScreen() {
+    var currentScreen by remember { mutableStateOf("main_menu") }
+    var userProfile by remember { mutableStateOf(UserProfile()) }
 
-                // Default switch states matching your design
-                val notificationSettings = remember {
-                    mutableStateMapOf(
-                        "checked_out" to true,
-                        "return_due" to true,
-                        "unusable_assets" to true,
-                        "audit_due" to false,
-                        "not_verified" to true,
-                        "role_changes" to false,
-                        "login_another_device" to true,
-                        "admin_mode_entered" to true,
-                        "sync_offline" to false,
-                        "app_updates" to true
-                    )
-                }
+    // Default switch states matching your design
+    val notificationSettings = remember {
+        mutableStateMapOf(
+            "checked_out" to true,
+            "return_due" to true,
+            "unusable_assets" to true,
+            "audit_due" to false,
+            "not_verified" to true,
+            "role_changes" to false,
+            "login_another_device" to true,
+            "admin_mode_entered" to true,
+            "sync_offline" to false,
+            "app_updates" to true
+        )
+    }
 
-                Scaffold(
-                    modifier = Modifier.fillMaxSize(),
-                    containerColor = Color(0xFFF6D5B8)
-                ) { innerPadding ->
-                    when (currentScreen) {
-                        "main_menu" -> {
-                            MainMenuScreen(
-                                profile = userProfile,
-                                onNavigateToManageProfile = { currentScreen = "manage_profile" },
-                                onNavigateToSecurity = { currentScreen = "security" },
-                                onNavigateToNotifications = { currentScreen = "notifications" },
-                                modifier = Modifier.padding(innerPadding)
-                            )
-                        }
-                        "manage_profile" -> {
-                            ManageProfileScreen(
-                                profile = userProfile,
-                                onBack = { currentScreen = "main_menu" },
-                                onSave = { updatedProfile ->
-                                    userProfile = updatedProfile
-                                    currentScreen = "main_menu"
-                                },
-                                modifier = Modifier.padding(innerPadding)
-                            )
-                        }
-                        "security" -> {
-                            SecurityScreen(
-                                onBack = { currentScreen = "main_menu" },
-                                modifier = Modifier.padding(innerPadding)
-                            )
-                        }
-                        "notifications" -> {
-                            NotificationsScreen(
-                                settings = notificationSettings,
-                                onToggle = { key, isChecked ->
-                                    notificationSettings[key] = isChecked
-                                },
-                                onBack = { currentScreen = "main_menu" },
-                                modifier = Modifier.padding(innerPadding)
-                            )
-                        }
-                    }
-                }
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = Color(0xFFF6D5B8)
+    ) { innerPadding ->
+        when (currentScreen) {
+            "main_menu" -> {
+                MainMenuScreen(
+                    profile = userProfile,
+                    onNavigateToManageProfile = { currentScreen = "manage_profile" },
+                    onNavigateToSecurity = { currentScreen = "security" },
+                    onNavigateToNotifications = { currentScreen = "notifications" },
+                    modifier = Modifier.padding(innerPadding)
+                )
+            }
+            "manage_profile" -> {
+                ManageProfileScreen(
+                    profile = userProfile,
+                    onBack = { currentScreen = "main_menu" },
+                    onSave = { updatedProfile ->
+                        userProfile = updatedProfile
+                        currentScreen = "main_menu"
+                    },
+                    modifier = Modifier.padding(innerPadding)
+                )
+            }
+            "security" -> {
+                SecurityScreen(
+                    onBack = { currentScreen = "main_menu" },
+                    modifier = Modifier.padding(innerPadding)
+                )
+            }
+            "notifications" -> {
+                NotificationsScreen(
+                    settings = notificationSettings,
+                    onToggle = { key, isChecked ->
+                        notificationSettings[key] = isChecked
+                    },
+                    onBack = { currentScreen = "main_menu" },
+                    modifier = Modifier.padding(innerPadding)
+                )
             }
         }
     }
@@ -1407,7 +1396,7 @@ fun BackTopBar(onBack: () -> Unit) {
 @Preview(showBackground = true, heightDp = 1200)
 @Composable
 fun NotificationsScreenPreview() {
-    MenuScreenTheme {
+    SnapBoxTheme {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             containerColor = Color(0xFFF6D5B8)
