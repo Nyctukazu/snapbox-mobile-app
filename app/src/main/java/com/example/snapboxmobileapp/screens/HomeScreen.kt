@@ -1,135 +1,160 @@
 package com.example.snapboxmobileapp.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import android.app.Activity
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.platform.LocalContext
+import com.example.snapboxmobileapp.data.local.AssetStatus
+import com.example.snapboxmobileapp.ui.components.SegmentedTabs
+import com.example.snapboxmobileapp.ui.components.TopBarWithSearchOverlay
+import com.example.snapboxmobileapp.ui.theme.Accent
+import com.example.snapboxmobileapp.ui.theme.Bg
+import com.example.snapboxmobileapp.ui.theme.Border
+import com.example.snapboxmobileapp.ui.theme.CapsText
+import com.example.snapboxmobileapp.ui.theme.ErrorColor
+import com.example.snapboxmobileapp.ui.theme.IconTile
+import com.example.snapboxmobileapp.ui.theme.PassColor
 import com.example.snapboxmobileapp.ui.theme.SnapBoxTheme
+import com.example.snapboxmobileapp.ui.theme.SurfaceColor
+import com.example.snapboxmobileapp.ui.theme.TextMuted
+import com.example.snapboxmobileapp.ui.theme.TextPrimary
+import com.example.snapboxmobileapp.ui.theme.WarnColor
 
-val ScreenBackground = Color(0xFFF7EBE1)
-val CardBackground = Color.White
-val PrimaryOrange = Color(0xFFFF7A00)
-val LightOrangeBg = Color(0xFFFFE8D6)
-val TextDark = Color(0xFF1E222B)
-val TextMuted = Color(0xFF7A7570)
-val AdminCardBg = Color(0xFF2C3E50)
-val BadgeGreen = Color(0xFF27AE60)
-val BadgeYellow = Color(0xFFF2C94C)
-val BadgeRed = Color(0xFFEB5757)
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
-    homeViewModel: HomeViewModel = viewModel()
+    homeViewModel: HomeViewModel = viewModel(),
+    onNavigateToInventory: ((AssetStatus?) -> Unit)? = null,
+    onNavigateToActivities: (() -> Unit)? = null,
+    onAssetClick: ((Long) -> Unit)? = null,
+    onCustodianClick: ((Long) -> Unit)? = null,
+    contentPadding: PaddingValues = PaddingValues()
 ) {
     val uiState by homeViewModel.uiState.collectAsState()
+    val context = LocalContext.current
+    val scrollState = rememberScrollState()
 
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = ScreenBackground
+    LaunchedEffect(Unit) {
+        scrollState.scrollTo(0)
+    }
+
+    BackHandler {
+        (context as? Activity)?.finish()
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Bg)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .verticalScroll(scrollState)
+                .padding(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = contentPadding.calculateTopPadding() + 16.dp,
+                    bottom = contentPadding.calculateBottomPadding() + 16.dp
+                ),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Top Bar
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "H O M E",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 4.sp,
-                    color = TextDark
-                )
-                Box(
-                    modifier = Modifier.size(40.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Notifications,
-                        contentDescription = "Notifications",
-                        tint = TextDark,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    // Notification badge
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .offset(x = (-4).dp, y = 4.dp)
-                            .size(16.dp)
-                            .background(PrimaryOrange, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "3",
-                            color = Color.White,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
+            // Top Bar Header with Overlay Search
+            TopBarWithSearchOverlay(
+                title = "Home",
+                isSearchOpen = uiState.isSearchOpen,
+                searchQuery = uiState.searchQuery,
+                onToggleSearch = { homeViewModel.toggleSearch() },
+                onSearchQueryChange = { homeViewModel.setSearchQuery(it) },
+                placeholder = "Search ID, Asset, Person"
+            )
 
-            // Greeting & Badges
+            // Greeting & Role Badges
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
+                CapsText(
                     text = "GOOD MORNING, ${uiState.userName}",
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TextDark,
-                    letterSpacing = 0.5.sp
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = TextPrimary
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     uiState.roles.forEachIndexed { index, role ->
-                        val badgeColor = if (index == 0) Color(0xFFF2994A) else Color(0xFFF2C94C)
-                        val textColor = if (index == 0) Color.White else TextDark
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = badgeColor
+                        val isPrimaryRole = index == 0
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(if (isPrimaryRole) TextPrimary else SurfaceColor)
+                                .then(
+                                    if (isPrimaryRole) Modifier.border(1.dp, Accent, RoundedCornerShape(50))
+                                    else Modifier.border(1.dp, Border.copy(alpha = 0.3f), RoundedCornerShape(50))
+                                )
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
                         ) {
                             Text(
                                 text = role,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                color = textColor,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold
+                                color = if (isPrimaryRole) Accent else TextPrimary,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
                             )
                         }
                     }
@@ -146,13 +171,13 @@ fun HomeScreen(
                         modifier = Modifier.weight(1f),
                         title = "Total Assets",
                         value = uiState.totalAssets.toString(),
-                        onClick = {}
+                        onClick = { onNavigateToInventory?.invoke(null) }
                     )
                     StatCard(
                         modifier = Modifier.weight(1f),
                         title = "Available",
                         value = uiState.availableAssets.toString(),
-                        onClick = {}
+                        onClick = { onNavigateToInventory?.invoke(AssetStatus.AVAILABLE) }
                     )
                 }
                 Row(
@@ -163,26 +188,24 @@ fun HomeScreen(
                         modifier = Modifier.weight(1f),
                         title = "Checked Out",
                         value = uiState.checkedOutAssets.toString(),
-                        onClick = {}
+                        onClick = { onNavigateToInventory?.invoke(AssetStatus.CHECKED_OUT) }
                     )
                     StatCard(
                         modifier = Modifier.weight(1f),
                         title = "Needs Attention",
                         value = uiState.needsAttentionAssets.toString(),
                         warningIcon = true,
-                        onClick = {}
+                        onClick = { onNavigateToInventory?.invoke(AssetStatus.UNUSABLE) }
                     )
                 }
             }
 
             // Quick Actions
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "QUICK ACTIONS",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TextMuted,
-                    letterSpacing = 1.sp
+                CapsText(
+                    text = "Quick Actions",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    color = TextPrimary
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -192,56 +215,44 @@ fun HomeScreen(
                         modifier = Modifier.weight(1f),
                         title = "Manage Labels",
                         icon = Icons.Default.Edit,
-                        onClick = {}
+                        onClick = { onNavigateToInventory?.invoke(null) }
                     )
                     QuickActionCard(
                         modifier = Modifier.weight(1f),
                         title = "Export Reports",
                         icon = Icons.Default.FileUpload,
-                        onClick = {}
+                        onClick = { onNavigateToActivities?.invoke() }
                     )
                     QuickActionCard(
                         modifier = Modifier.weight(1f),
                         title = "Admin Mode",
                         icon = Icons.Default.AdminPanelSettings,
-                        isDark = true,
+                        isHighlighted = true,
                         onClick = {}
                     )
                 }
             }
 
             // Audit Coverage Card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = CardBackground)
-            ) {
+            HomeCard {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "AUDIT COVERAGE",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TextMuted,
-                            letterSpacing = 1.sp
-                        )
-                    }
+                    CapsText(
+                        text = "Audit Coverage",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = TextPrimary
+                    )
                     Text(
                         text = "${uiState.auditCoveragePercent}%",
                         fontSize = 36.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextDark
+                        color = TextPrimary
                     )
                     Text(
                         text = "of assets verified in the last 90 days",
-                        fontSize = 13.sp,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = TextMuted
                     )
 
@@ -249,8 +260,8 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("10 weeks ago", fontSize = 10.sp, color = TextMuted)
-                        Text("This week", fontSize = 10.sp, color = TextMuted)
+                        Text("10 weeks ago", style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp), color = TextMuted)
+                        Text("This week", style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp), color = TextMuted)
                     }
 
                     // Heatmap Grid
@@ -261,7 +272,12 @@ fun HomeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 for (intensity in row) {
-                                    val boxColor = if (intensity > 0.5f) PrimaryOrange else LightOrangeBg
+                                    val boxColor = when {
+                                        intensity > 0.7f -> Accent
+                                        intensity > 0.5f -> Accent.copy(alpha = 0.65f)
+                                        intensity > 0.3f -> Accent.copy(alpha = 0.35f)
+                                        else -> Border.copy(alpha = 0.2f)
+                                    }
                                     Box(
                                         modifier = Modifier
                                             .weight(1f)
@@ -279,43 +295,39 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.End,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Less", fontSize = 10.sp, color = TextMuted)
+                        Text("Less", style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp), color = TextMuted)
                         Spacer(modifier = Modifier.width(4.dp))
                         Box(
                             modifier = Modifier
                                 .size(10.dp)
-                                .background(LightOrangeBg, RoundedCornerShape(2.dp))
+                                .background(Border.copy(alpha = 0.2f), RoundedCornerShape(2.dp))
                         )
                         Spacer(modifier = Modifier.width(2.dp))
                         Box(
                             modifier = Modifier
                                 .size(10.dp)
-                                .background(PrimaryOrange.copy(alpha = 0.4f), RoundedCornerShape(2.dp))
+                                .background(Accent.copy(alpha = 0.35f), RoundedCornerShape(2.dp))
                         )
                         Spacer(modifier = Modifier.width(2.dp))
                         Box(
                             modifier = Modifier
                                 .size(10.dp)
-                                .background(PrimaryOrange.copy(alpha = 0.7f), RoundedCornerShape(2.dp))
+                                .background(Accent.copy(alpha = 0.65f), RoundedCornerShape(2.dp))
                         )
                         Spacer(modifier = Modifier.width(2.dp))
                         Box(
                             modifier = Modifier
                                 .size(10.dp)
-                                .background(PrimaryOrange, RoundedCornerShape(2.dp))
+                                .background(Accent, RoundedCornerShape(2.dp))
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("More", fontSize = 10.sp, color = TextMuted)
+                        Text("More", style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp), color = TextMuted)
                     }
                 }
             }
 
             // Asset Status Card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = CardBackground)
-            ) {
+            HomeCard {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -325,18 +337,15 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "ASSET STATUS",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TextMuted,
-                            letterSpacing = 1.sp
+                        CapsText(
+                            text = "Asset Status",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = TextPrimary
                         )
                         Text(
                             text = "Current",
-                            fontSize = 12.sp,
-                            color = TextMuted,
-                            fontStyle = androidx.compose.ui.text.font.FontStyle.Italic
+                            style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
+                            color = TextMuted
                         )
                     }
 
@@ -357,25 +366,25 @@ fun HomeScreen(
                                 val checkedSweep = 360f * (status.checkedOutPct / 100f)
                                 val attentionSweep = 360f * (status.attentionPct / 100f)
 
-                                // Available -> Green
+                                // Available -> PassColor
                                 drawArc(
-                                    color = BadgeGreen,
+                                    color = PassColor,
                                     startAngle = -90f,
                                     sweepAngle = availSweep,
                                     useCenter = false,
                                     style = Stroke(strokeWidth, cap = StrokeCap.Round)
                                 )
-                                // Checked out -> Orange
+                                // Checked out -> Accent
                                 drawArc(
-                                    color = PrimaryOrange,
+                                    color = Accent,
                                     startAngle = -90f + availSweep,
                                     sweepAngle = checkedSweep,
                                     useCenter = false,
                                     style = Stroke(strokeWidth, cap = StrokeCap.Round)
                                 )
-                                // Attention -> Red
+                                // Attention -> ErrorColor
                                 drawArc(
-                                    color = BadgeRed,
+                                    color = ErrorColor,
                                     startAngle = -90f + availSweep + checkedSweep,
                                     sweepAngle = attentionSweep,
                                     useCenter = false,
@@ -387,11 +396,11 @@ fun HomeScreen(
                                     text = uiState.totalAssets.toString(),
                                     fontSize = 24.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = TextDark
+                                    color = TextPrimary
                                 )
                                 Text(
                                     text = "Total assets",
-                                    fontSize = 11.sp,
+                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                                     color = TextMuted
                                 )
                             }
@@ -403,20 +412,16 @@ fun HomeScreen(
                             modifier = Modifier.padding(start = 16.dp)
                         ) {
                             val status = uiState.assetStatus
-                            StatusLegendItem(color = BadgeGreen, label = "Available", count = status.availableCount.toString(), percentage = "${status.availablePct}%")
-                            StatusLegendItem(color = PrimaryOrange, label = "Checked out", count = status.checkedOutCount.toString(), percentage = "${status.checkedOutPct}%")
-                            StatusLegendItem(color = BadgeRed, label = "Attention", count = status.attentionCount.toString(), percentage = "${status.attentionPct}%")
+                            StatusLegendItem(color = PassColor, label = "Available", count = status.availableCount.toString(), percentage = "${status.availablePct}%")
+                            StatusLegendItem(color = Accent, label = "Checked out", count = status.checkedOutCount.toString(), percentage = "${status.checkedOutPct}%")
+                            StatusLegendItem(color = ErrorColor, label = "Attention", count = status.attentionCount.toString(), percentage = "${status.attentionPct}%")
                         }
                     }
                 }
             }
 
             // Asset Utilization Card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = CardBackground)
-            ) {
+            HomeCard {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -426,18 +431,15 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "ASSET UTILIZATION",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TextMuted,
-                            letterSpacing = 1.sp
+                        CapsText(
+                            text = "Asset Utilization",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = TextPrimary
                         )
                         Text(
                             text = "Last 6 months",
-                            fontSize = 12.sp,
-                            color = TextMuted,
-                            fontStyle = androidx.compose.ui.text.font.FontStyle.Italic
+                            style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
+                            color = TextMuted
                         )
                     }
 
@@ -451,19 +453,18 @@ fun HomeScreen(
                                 text = "${uiState.assetUtilization.averageUtilization}%",
                                 fontSize = 32.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = TextDark
+                                color = TextPrimary
                             )
                             Text(
                                 text = "average utilization",
-                                fontSize = 12.sp,
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = TextMuted
                             )
                         }
                         Text(
                             text = uiState.assetUtilization.vsOctText,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = BadgeGreen
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                            color = PassColor
                         )
                     }
 
@@ -490,11 +491,7 @@ fun HomeScreen(
             }
 
             // Verification Due Card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = CardBackground)
-            ) {
+            HomeCard {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -504,18 +501,15 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "VERIFICATION DUE",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TextMuted,
-                            letterSpacing = 1.sp
+                        CapsText(
+                            text = "Verification Due",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = TextPrimary
                         )
                         Text(
                             text = "Next 30 days",
-                            fontSize = 12.sp,
-                            color = TextMuted,
-                            fontStyle = androidx.compose.ui.text.font.FontStyle.Italic
+                            style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
+                            color = TextMuted
                         )
                     }
 
@@ -525,19 +519,14 @@ fun HomeScreen(
 
                     Text(
                         text = "${uiState.approachingVerificationCount} assets are approaching their verification date.",
-                        fontSize = 12.sp,
-                        color = TextMuted,
-                        fontStyle = androidx.compose.ui.text.font.FontStyle.Italic
+                        style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
+                        color = TextMuted
                     )
                 }
             }
 
             // Needs Attention Card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = AdminCardBg)
-            ) {
+            HomeCard {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -547,38 +536,47 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "NEEDS ATTENTION",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White.copy(alpha = 0.7f),
-                            letterSpacing = 1.sp
+                        CapsText(
+                            text = "Needs Attention",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = TextPrimary
                         )
                         Text(
                             text = "View all",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                            color = TextPrimary,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
-                                .clickable {}
+                                .clickable { onNavigateToInventory?.invoke(AssetStatus.UNUSABLE) }
                                 .padding(horizontal = 4.dp, vertical = 2.dp)
                         )
                     }
 
-                    for (item in uiState.needsAttentionItems) {
+                    val filteredAttention = remember(uiState.needsAttentionItems, uiState.searchQuery) {
+                        val q = uiState.searchQuery.trim()
+                        if (q.isEmpty()) uiState.needsAttentionItems
+                        else uiState.needsAttentionItems.filter {
+                            it.title.contains(q, ignoreCase = true) ||
+                            it.id.contains(q, ignoreCase = true) ||
+                            it.location.contains(q, ignoreCase = true) ||
+                            it.badge1.contains(q, ignoreCase = true) ||
+                            it.badge2.contains(q, ignoreCase = true)
+                        }
+                    }
+
+                    for (item in filteredAttention) {
                         val icon = if (item.iconType == "camera") Icons.Default.CameraAlt else Icons.Default.Tv
                         val b1Color = when (item.badge1Color) {
-                            "green" -> BadgeGreen
-                            "red" -> BadgeRed
-                            else -> BadgeYellow
+                            "green" -> PassColor
+                            "red" -> ErrorColor
+                            else -> WarnColor
                         }
                         val b2Color = when (item.badge2Color) {
-                            "yellow" -> BadgeYellow
-                            "red" -> BadgeRed
-                            else -> BadgeGreen
+                            "yellow" -> WarnColor
+                            "red" -> ErrorColor
+                            else -> PassColor
                         }
-                        val b2TextColor = if (item.badge2Color == "yellow") TextDark else Color.White
+                        val b2TextColor = if (item.badge2Color == "yellow") TextPrimary else Color.White
 
                         AttentionItemCard(
                             icon = icon,
@@ -589,41 +587,23 @@ fun HomeScreen(
                             badge2Color = b2Color,
                             badge2TextColor = b2TextColor,
                             id = item.id,
-                            location = item.location
+                            location = item.location,
+                            onClick = { onAssetClick?.invoke(1L) }
                         )
                     }
                 }
             }
 
             // Recent / Audit Activity Tab Selector
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(CardBackground, RoundedCornerShape(28.dp))
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                TabButton(
-                    modifier = Modifier.weight(1f),
-                    text = "RECENT ACTIVITY",
-                    isSelected = uiState.selectedActivityTab == 0,
-                    onClick = { homeViewModel.selectActivityTab(0) }
-                )
-                TabButton(
-                    modifier = Modifier.weight(1f),
-                    text = "AUDIT ACTIVITY",
-                    isSelected = uiState.selectedActivityTab == 1,
-                    onClick = { homeViewModel.selectActivityTab(1) }
-                )
-            }
+            SegmentedTabs(
+                options = listOf("Recent Activity", "Audit Activity"),
+                selectedIndex = uiState.selectedActivityTab,
+                onSelect = { homeViewModel.selectActivityTab(it) }
+            )
 
-            // Activity Card (Recent or Blank Audit)
-            if (uiState.selectedActivityTab == 0) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = AdminCardBg)
-                ) {
+            // Activity Card Content
+            HomeCard {
+                if (uiState.selectedActivityTab == 0) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -633,36 +613,46 @@ fun HomeScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = "RECENT ACTIVITY",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White.copy(alpha = 0.7f),
-                                letterSpacing = 1.sp
+                            CapsText(
+                                text = "Recent Activity",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = TextPrimary
                             )
                             Text(
                                 text = "View all",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color.White,
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                color = TextPrimary,
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(4.dp))
-                                    .clickable {}
+                                    .clickable { onNavigateToActivities?.invoke() }
                                     .padding(horizontal = 4.dp, vertical = 2.dp)
                             )
                         }
 
-                        for (activity in uiState.recentActivities) {
-                            RecentActivityCardItem(activity = activity)
+                        val filteredActivities = remember(uiState.recentActivities, uiState.searchQuery) {
+                            val q = uiState.searchQuery.trim()
+                            if (q.isEmpty()) uiState.recentActivities
+                            else uiState.recentActivities.filter { activity ->
+                                activity.actionTitle.contains(q, ignoreCase = true) ||
+                                activity.time.contains(q, ignoreCase = true) ||
+                                (activity.user?.name?.contains(q, ignoreCase = true) == true) ||
+                                activity.assets.any { asset ->
+                                    asset.title.contains(q, ignoreCase = true) ||
+                                    asset.subtitle.contains(q, ignoreCase = true) ||
+                                    asset.badge1.contains(q, ignoreCase = true)
+                                }
+                            }
+                        }
+
+                        for (activity in filteredActivities.take(4)) {
+                            RecentActivityCardItem(
+                                activity = activity,
+                                onAssetClick = onAssetClick,
+                                onCustodianClick = onCustodianClick
+                            )
                         }
                     }
-                }
-            } else {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = AdminCardBg)
-                ) {
+                } else {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -670,243 +660,43 @@ fun HomeScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        Text(
-                            text = "AUDIT ACTIVITY",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White.copy(alpha = 0.7f),
-                            letterSpacing = 1.sp
+                        CapsText(
+                            text = "Audit Activity",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = TextPrimary
                         )
-                        Spacer(modifier = Modifier.height(32.dp))
+                        Spacer(modifier = Modifier.height(24.dp))
                         Text(
                             text = "No audit activity recorded yet.",
-                            fontSize = 13.sp,
-                            color = Color.White.copy(alpha = 0.5f),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextMuted,
                             textAlign = TextAlign.Center
                         )
-                        Spacer(modifier = Modifier.height(32.dp))
+                        Spacer(modifier = Modifier.height(24.dp))
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(8.dp))
         }
     }
 }
 
 @Composable
-fun TabButton(
+private fun HomeCard(
     modifier: Modifier = Modifier,
-    text: String,
-    isSelected: Boolean,
-    onClick: () -> Unit
+    content: @Composable () -> Unit
 ) {
-    val backgroundColor = if (isSelected) AdminCardBg else Color.Transparent
-    val textColor = if (isSelected) PrimaryOrange else TextDark
-    val border = if (isSelected) BorderStroke(1.5.dp, PrimaryOrange) else null
-
-    Surface(
-        onClick = onClick,
-        modifier = modifier.height(44.dp),
-        shape = RoundedCornerShape(22.dp),
-        color = backgroundColor,
-        border = border
-    ) {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = text,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = textColor,
-                letterSpacing = 0.5.sp
-            )
-        }
-    }
-}
-
-@Composable
-fun RecentActivityCardItem(activity: RecentActivityItem) {
+    val cardShape = RoundedCornerShape(20.dp)
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = CardBackground)
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(cardShape)
+            .border(1.dp, Border.copy(alpha = 0.3f), cardShape),
+        shape = cardShape,
+        colors = CardDefaults.cardColors(containerColor = SurfaceColor)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(
-                text = activity.time,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium,
-                color = TextMuted
-            )
-            Text(
-                text = activity.actionTitle,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextDark,
-                letterSpacing = 0.5.sp
-            )
-
-            // User info if present
-            activity.user?.let { user ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .background(AdminCardBg, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = user.initials,
-                            color = Color.White,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = user.name,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TextDark
-                        )
-                        Text(
-                            text = user.email,
-                            fontSize = 11.sp,
-                            color = TextMuted
-                        )
-                        Text(
-                            text = user.details,
-                            fontSize = 11.sp,
-                            color = TextMuted
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(2.dp))
-                HorizontalDivider(color = LightOrangeBg, thickness = 1.dp)
-            }
-
-            // Assets list
-            for (asset in activity.assets) {
-                ActivityAssetRow(asset = asset)
-            }
-        }
-    }
-}
-
-@Composable
-fun ActivityAssetRow(asset: ActivityAsset) {
-    Surface(
-        onClick = {},
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
-        color = CardBackground
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.weight(1f)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(AdminCardBg),
-                    contentAlignment = Alignment.Center
-                ) {
-                    val icon = when (asset.iconType) {
-                        "camera" -> Icons.Default.CameraAlt
-                        "phone" -> Icons.Default.PhoneAndroid
-                        else -> Icons.Default.Tv
-                    }
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = asset.title,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = TextDark
-                    )
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        val b1Color = when (asset.badge1Color) {
-                            "green" -> BadgeGreen
-                            "orange" -> PrimaryOrange
-                            "red" -> BadgeRed
-                            else -> BadgeYellow
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = b1Color
-                        ) {
-                            Text(
-                                text = asset.badge1,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                color = Color.White,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        val b2Color = when (asset.badge2Color) {
-                            "yellow" -> BadgeYellow
-                            "red" -> BadgeRed
-                            else -> Color(0xFFE0E0E0)
-                        }
-                        val b2TextColor = if (asset.badge2Color == "yellow") TextDark else TextMuted
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = b2Color
-                        ) {
-                            Text(
-                                text = asset.badge2,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                color = b2TextColor,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                    Text(
-                        text = asset.subtitle,
-                        fontSize = 11.sp,
-                        color = TextMuted
-                    )
-                }
-            }
-
-            Icon(
-                imageVector = Icons.Default.ChevronRight,
-                contentDescription = null,
-                tint = TextMuted,
-                modifier = Modifier.size(18.dp)
-            )
-        }
+        content()
     }
 }
 
@@ -918,14 +708,17 @@ fun StatCard(
     warningIcon: Boolean = false,
     onClick: () -> Unit
 ) {
+    val cardShape = RoundedCornerShape(20.dp)
     Card(
         onClick = onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = CardBackground)
+        modifier = modifier
+            .clip(cardShape)
+            .border(1.dp, Border.copy(alpha = 0.3f), cardShape),
+        shape = cardShape,
+        colors = CardDefaults.cardColors(containerColor = SurfaceColor)
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
@@ -935,14 +728,13 @@ fun StatCard(
             ) {
                 Text(
                     text = title,
-                    fontSize = 13.sp,
-                    color = TextMuted,
-                    fontWeight = FontWeight.Medium
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                    color = TextMuted
                 )
                 Icon(
-                    imageVector = Icons.Default.ChevronRight,
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
-                    tint = TextMuted,
+                    tint = TextPrimary,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -954,13 +746,13 @@ fun StatCard(
                     text = value,
                     fontSize = 32.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TextDark
+                    color = TextPrimary
                 )
                 if (warningIcon) {
                     Icon(
                         imageVector = Icons.Default.Warning,
                         contentDescription = "Warning",
-                        tint = PrimaryOrange,
+                        tint = ErrorColor,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -974,18 +766,24 @@ fun QuickActionCard(
     modifier: Modifier = Modifier,
     title: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    isDark: Boolean = false,
+    isHighlighted: Boolean = false,
     onClick: () -> Unit
 ) {
-    val containerColor = if (isDark) AdminCardBg else CardBackground
-    val contentColor = if (isDark) Color.White else TextDark
-    val iconTint = if (isDark) PrimaryOrange else PrimaryOrange
-
+    val cardShape = RoundedCornerShape(20.dp)
     Card(
         onClick = onClick,
-        modifier = modifier.height(110.dp),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = containerColor)
+        modifier = modifier
+            .height(110.dp)
+            .clip(cardShape)
+            .border(
+                width = if (isHighlighted) 1.5.dp else 1.dp,
+                color = if (isHighlighted) Accent else Border.copy(alpha = 0.3f),
+                shape = cardShape
+            ),
+        shape = cardShape,
+        colors = CardDefaults.cardColors(
+            containerColor = SurfaceColor
+        )
     ) {
         Column(
             modifier = Modifier
@@ -996,25 +794,22 @@ fun QuickActionCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(36.dp)
-                    .background(
-                        if (isDark) Color.White.copy(alpha = 0.15f) else LightOrangeBg,
-                        CircleShape
-                    ),
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(if (isHighlighted) TextPrimary else IconTile),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = title,
-                    tint = iconTint,
+                    tint = if (isHighlighted) Accent else Color.White,
                     modifier = Modifier.size(20.dp)
                 )
             }
             Text(
                 text = title,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = contentColor,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                color = TextPrimary,
                 lineHeight = 16.sp
             )
         }
@@ -1034,21 +829,20 @@ fun StatusLegendItem(color: Color, label: String, count: String, percentage: Str
         )
         Text(
             text = label,
-            fontSize = 13.sp,
-            color = TextDark,
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextPrimary,
             modifier = Modifier.width(80.dp)
         )
         Text(
             text = count,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            color = TextDark,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+            color = TextPrimary,
             modifier = Modifier.width(20.dp),
             textAlign = TextAlign.End
         )
         Text(
             text = percentage,
-            fontSize = 12.sp,
+            style = MaterialTheme.typography.bodyMedium,
             color = TextMuted,
             modifier = Modifier.width(36.dp),
             textAlign = TextAlign.End
@@ -1064,9 +858,11 @@ fun BarItem(month: String, percentage: String, heightFraction: Float, isHighligh
     ) {
         Text(
             text = percentage,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Medium,
-            color = if (isHighlighted) PrimaryOrange else TextMuted
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontWeight = if (isHighlighted) FontWeight.Bold else FontWeight.Normal,
+                fontSize = 11.sp
+            ),
+            color = if (isHighlighted) Accent else TextMuted
         )
         Box(
             modifier = Modifier
@@ -1079,14 +875,13 @@ fun BarItem(month: String, percentage: String, heightFraction: Float, isHighligh
                     .fillMaxWidth()
                     .fillMaxHeight(heightFraction)
                     .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
-                    .background(if (isHighlighted) PrimaryOrange else LightOrangeBg)
+                    .background(if (isHighlighted) Accent else IconTile.copy(alpha = 0.35f))
             )
         }
         Text(
             text = month,
-            fontSize = 12.sp,
-            color = TextMuted,
-            fontWeight = FontWeight.Medium
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextMuted
         )
     }
 }
@@ -1100,15 +895,13 @@ fun VerificationRow(room: String, count: Int, progress: Float) {
         ) {
             Text(
                 text = room,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                color = TextDark
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                color = TextPrimary
             )
             Text(
                 text = count.toString(),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextDark
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                color = TextPrimary
             )
         }
         Box(
@@ -1116,14 +909,14 @@ fun VerificationRow(room: String, count: Int, progress: Float) {
                 .fillMaxWidth()
                 .height(8.dp)
                 .clip(RoundedCornerShape(4.dp))
-                .background(LightOrangeBg)
+                .background(Border.copy(alpha = 0.2f))
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxHeight()
                     .fillMaxWidth(progress)
                     .clip(RoundedCornerShape(4.dp))
-                    .background(PrimaryOrange)
+                    .background(Accent)
             )
         }
     }
@@ -1139,13 +932,18 @@ fun AttentionItemCard(
     badge2Color: Color,
     badge2TextColor: Color,
     id: String,
-    location: String
+    location: String,
+    onClick: () -> Unit
 ) {
+    val cardShape = RoundedCornerShape(16.dp)
     Card(
-        onClick = {},
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = CardBackground)
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(cardShape)
+            .border(1.dp, Border.copy(alpha = 0.2f), cardShape),
+        shape = cardShape,
+        colors = CardDefaults.cardColors(containerColor = SurfaceColor)
     ) {
         Row(
             modifier = Modifier
@@ -1161,51 +959,50 @@ fun AttentionItemCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(48.dp)
+                        .size(44.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(AdminCardBg),
+                        .background(IconTile),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
                         tint = Color.White,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         text = title,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = TextDark
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold, fontSize = 14.sp),
+                        color = TextPrimary
                     )
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = badge1Color
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(badge1Color)
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
                         ) {
                             Text(
                                 text = badge1,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                                 color = Color.White,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold, fontSize = 10.sp, fontStyle = FontStyle.Normal)
                             )
                         }
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = badge2Color
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(badge2Color)
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
                         ) {
                             Text(
                                 text = badge2,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                                 color = badge2TextColor,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold, fontSize = 10.sp, fontStyle = FontStyle.Normal)
                             )
                         }
                     }
@@ -1215,12 +1012,12 @@ fun AttentionItemCard(
                     ) {
                         Text(
                             text = id,
-                            fontSize = 11.sp,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = TextMuted
                         )
                         Text(
                             text = "•",
-                            fontSize = 11.sp,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = TextMuted
                         )
                         Row(
@@ -1235,7 +1032,7 @@ fun AttentionItemCard(
                             )
                             Text(
                                 text = location,
-                                fontSize = 11.sp,
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = TextMuted
                             )
                         }
@@ -1244,10 +1041,186 @@ fun AttentionItemCard(
             }
 
             Icon(
-                imageVector = Icons.Default.ChevronRight,
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                tint = TextMuted,
+                tint = TextPrimary,
                 modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+@Composable
+fun RecentActivityCardItem(
+    activity: RecentActivityItem,
+    onAssetClick: ((Long) -> Unit)? = null,
+    onCustodianClick: ((Long) -> Unit)? = null
+) {
+    val cardShape = RoundedCornerShape(14.dp)
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(cardShape)
+            .border(1.dp, Border.copy(alpha = 0.2f), cardShape),
+        shape = cardShape,
+        colors = CardDefaults.cardColors(containerColor = SurfaceColor)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CapsText(
+                    text = activity.actionTitle,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold, fontSize = 13.sp),
+                    color = TextPrimary
+                )
+                Text(
+                    text = activity.time,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, fontStyle = FontStyle.Normal),
+                    color = TextMuted
+                )
+            }
+
+            // User info if present
+            activity.user?.let { user ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { onCustodianClick?.invoke(1L) }
+                        .padding(vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(IconTile),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = user.initials,
+                            color = Color.White,
+                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold, fontSize = 10.sp, fontStyle = FontStyle.Normal)
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(
+                            text = user.name,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold, fontSize = 12.sp),
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = if (user.email.isNotEmpty()) "${user.email} • ${user.details}" else user.details,
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp, fontStyle = FontStyle.Normal),
+                            color = TextMuted,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+
+            // Assets list
+            for (asset in activity.assets) {
+                ActivityAssetRow(asset = asset, onClick = { onAssetClick?.invoke(1L) })
+            }
+        }
+    }
+}
+
+@Composable
+fun ActivityAssetRow(
+    asset: ActivityAsset,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(8.dp),
+        color = SurfaceColor
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp, horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(IconTile),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val icon = when (asset.iconType) {
+                        "camera" -> Icons.Default.CameraAlt
+                        "phone" -> Icons.Default.PhoneAndroid
+                        else -> Icons.Default.Tv
+                    }
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = asset.title,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold, fontSize = 13.sp),
+                        color = TextPrimary
+                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val b1Color = when (asset.badge1Color) {
+                            "green" -> PassColor
+                            "orange" -> Accent
+                            "red" -> ErrorColor
+                            else -> WarnColor
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(b1Color)
+                                .padding(horizontal = 5.dp, vertical = 1.dp)
+                        ) {
+                            Text(
+                                text = asset.badge1,
+                                color = Color.White,
+                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold, fontSize = 9.sp, fontStyle = FontStyle.Normal)
+                            )
+                        }
+                        Text(
+                            text = asset.subtitle,
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp, fontStyle = FontStyle.Normal),
+                            color = TextMuted,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = TextPrimary,
+                modifier = Modifier.size(16.dp)
             )
         }
     }
